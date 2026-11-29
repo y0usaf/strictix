@@ -1,6 +1,4 @@
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
-
 use strictix_core::config::LintConfig;
 use strictix_core::diagnostic::{Diagnostic, Severity};
 use strictix_core::project::ProjectContext;
@@ -12,14 +10,12 @@ use strictix_syntax::{
 };
 
 use crate::config_file_rules::relative;
-use crate::duplicate_definitions::merged_modules;
 
 const CODE: &str = "repeated-dynamic-path";
 const MIN_MODULES: usize = 4;
 
 struct Site {
     file: usize,
-    module: Option<String>,
     range: TextRange,
 }
 
@@ -139,45 +135,23 @@ fn index(project: &ProjectContext, config: &LintConfig) -> Findings {
         if tree.error_nodes().next().is_some() {
             continue;
         }
-        let modules: Vec<(Option<String>, &SyntaxNode)> = match merged_modules(&tree, source) {
-            Some(bindings) => bindings
-                .into_iter()
-                .filter(|(_, _, path)| {
-                    !path
-                        .as_deref()
-                        .is_some_and(|path| config.is_generated(Path::new(path)))
-                })
-                .map(|(name, node, _)| (Some(name), node))
-                .collect(),
-            None => vec![(None, &tree)],
-        };
-        for (name, node) in modules {
-            let mut seen = HashSet::new();
-            for (path, range) in module_paths(node, source) {
-                if seen.insert(path.clone()) {
-                    by_path.entry(path).or_default().push(Site {
-                        file,
-                        module: name.clone(),
-                        range,
-                    });
-                }
+        let mut seen = HashSet::new();
+        for (path, range) in module_paths(&tree, source) {
+            if seen.insert(path.clone()) {
+                by_path.entry(path).or_default().push(Site { file, range });
             }
         }
     }
     let mut findings = vec![Vec::new(); files.len()];
     let place = |site: &Site, from: usize| {
         let line = lines[site.file].partition_point(|&start| start <= site.range.start() as usize);
-        let at = if site.file == from {
+        if site.file == from {
             format!("line {line}")
         } else {
             format!(
                 "{}:{line}",
                 relative(&files[from].path, &files[site.file].path).display()
             )
-        };
-        match &site.module {
-            Some(name) => format!("{name} ({at})"),
-            None => at,
         }
     };
     for (path, sites) in &by_path {
@@ -224,7 +198,7 @@ impl Rule for RepeatedDynamicPath {
     }
 
     fn description(&self) -> &'static str {
-        "Flags an option path with a computed segment, such as `manzil.users.${config.user.name}` or `finix.persistence.allowlist.users.${config.user.name}`, that at least `min-modules` (default 4) modules spell out: different files, or different top-level bindings of a `strictix merge` file. The path runs up to and including the first segment that is a whole interpolated attribute path (`${a.b}`; a bare `${name}`, usually a lambda parameter, does not count), with a leading `config.` dropped, and each module is counted once. Every site is reported, naming the others: declare one option with a static path (a `deferredModule`, or `attrsOf deferredModule`, keeps each definition as written) and set the dynamic path once to `lib.mkAliasDefinitions options.<that option>`, which passes every definition on in module order, so the target sees the same definitions in the same order and each module writes a short static path. Files and bindings under a `lint.generated` prefix are left out."
+        "Flags an option path with a computed segment, such as `manzil.users.${config.user.name}` or `finix.persistence.allowlist.users.${config.user.name}`, that at least `min-modules` (default 4) files spell out. The path runs up to and including the first segment that is a whole interpolated attribute path (`${a.b}`; a bare `${name}`, usually a lambda parameter, does not count), with a leading `config.` dropped, and each module is counted once. Every site is reported, naming the others: declare one option with a static path (a `deferredModule`, or `attrsOf deferredModule`, keeps each definition as written) and set the dynamic path once to `lib.mkAliasDefinitions options.<that option>`, which passes every definition on in module order, so the target sees the same definitions in the same order and each module writes a short static path. Files under a `lint.generated` prefix are left out."
     }
 
     fn severity(&self) -> Severity {

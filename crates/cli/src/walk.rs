@@ -77,39 +77,11 @@ impl IgnoreSet {
     }
 }
 
-pub struct Filter {
-    ignore: IgnoreSet,
-    roots: Vec<PathBuf>,
-}
-
-impl Filter {
-        pub fn skips(&self, file: &Path) -> bool {
-        let Some(rel) = self
-            .roots
-            .iter()
-            .find_map(|root| file.strip_prefix(root).ok())
-        else {
-            return false;
-        };
-        let parts: Vec<String> = rel
-            .components()
-            .filter_map(|c| match c {
-                std::path::Component::Normal(name) => Some(name.to_string_lossy().into_owned()),
-                _ => None,
-            })
-            .collect();
-        (1..=parts.len()).any(|len| {
-            is_default_skipped(&parts[len - 1])
-                || self.ignore.matches(&parts[..len], len < parts.len())
-        })
-    }
-}
-
-pub fn collect_files_filtered(
+pub fn collect_files(
     paths: &[PathBuf],
     ignore_file: Option<&Path>,
     collect_others: bool,
-) -> Result<(Vec<PathBuf>, Vec<PathBuf>, Filter), String> {
+) -> Result<(Vec<PathBuf>, Vec<PathBuf>), String> {
     let ignore = match ignore_file {
         Some(path) => {
             let text = fs::read_to_string(path)
@@ -136,8 +108,7 @@ pub fn collect_files_filtered(
     if collect_others {
         others.sort();
     }
-    let roots = paths.iter().filter(|path| path.is_dir()).cloned().collect();
-    Ok((out, others, Filter { ignore, roots }))
+    Ok((out, others))
 }
 
 const MAX_REF_WALK_DIRS: usize = 50_000;

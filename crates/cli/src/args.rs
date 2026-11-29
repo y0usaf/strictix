@@ -6,8 +6,6 @@ pub enum Command {
         Fix,
         Explain,
         List,
-        Merge,
-        Split,
         Import,
 }
 
@@ -38,10 +36,6 @@ pub struct Args {
     pub disabled: Vec<String>,
     pub enabled: Vec<String>,
     pub schema: Option<PathBuf>,
-    pub entry: Option<String>,
-    pub out: Option<String>,
-    pub expand: Vec<String>,
-    pub merged: Option<String>,
     pub generators: Option<String>,
     pub split: bool,
     pub dry_run: bool,
@@ -58,10 +52,6 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
     let mut disabled = Vec::new();
     let mut enabled = Vec::new();
     let mut schema = None;
-    let mut entry = None;
-    let mut out = None;
-    let mut expand = Vec::new();
-    let mut merged = None;
     let mut generators = None;
     let mut split = false;
     let mut dry_run = false;
@@ -104,10 +94,6 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
                     let value = next_value(args, &mut i, "--schema")?;
                     schema = Some(PathBuf::from(value));
                 }
-                "--entry" => entry = Some(next_value(args, &mut i, "--entry")?),
-                "--out" => out = Some(next_value(args, &mut i, "--out")?),
-                "--expand" => expand.push(next_value(args, &mut i, "--expand")?),
-                "--merged" => merged = Some(next_value(args, &mut i, "--merged")?),
                 "--generators" => generators = Some(next_value(args, &mut i, "--generators")?),
                 "--split" => split = true,
                 "--dry-run" => dry_run = true,
@@ -133,10 +119,6 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
         disabled,
         enabled,
         schema,
-        entry,
-        out,
-        expand,
-        merged,
         generators,
         split,
         dry_run,
@@ -159,8 +141,6 @@ fn parse_command(word: &str) -> Result<Command, String> {
         "fix" => Ok(Command::Fix),
         "explain" => Ok(Command::Explain),
         "list" => Ok(Command::List),
-        "merge" => Ok(Command::Merge),
-        "split" => Ok(Command::Split),
         "import" => Ok(Command::Import),
         other => Err(format!("unknown command '{other}'")),
     }
@@ -178,10 +158,6 @@ COMMANDS:
     fix       Lint and apply automatic fixes
     explain   Explain a lint rule by code
     list      List all lint rules
-    merge     Inline every .nix file reachable from --entry into --out
-              (path: merge root, default .)
-    split     Write the bindings of --merged back to their original files
-              (path: merge root, default .)
     import    Inline every file a module reads as the generator data that
               prints it: the path at the option becomes the finix generator
               call and the source file is deleted. `--split` writes each tree
@@ -199,13 +175,7 @@ OPTIONS:
     --disable CODE        Skip a rule by code (repeatable)
     --enable CODE         Enable an opt-in rule (repeatable; --disable wins)
     --schema FILE         options.json path, enabling the unknown-option rule
-    --dry-run             (fix, merge, split) show what would change without writing
-    --entry FILE          (merge) root-relative entry file
-    --out FILE            (merge) root-relative output file (may be the entry)
-    --expand NAME         (merge) evaluate calls of NAME, bound in the top-level
-                          let of a merged file, into explicit module lists
-                          (repeatable)
-    --merged FILE         (split) root-relative merged file
+    --dry-run             (fix, import) show what would change without writing
     --generators EXPR     (import) Nix expression for the finix generators
                           (default: the current flake's nix-generators lib)
     --split               (import) write each tree to `<file>.nix` beside the

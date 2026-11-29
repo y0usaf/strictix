@@ -6,10 +6,8 @@ mod args;
 mod config;
 mod format;
 mod import;
-mod merge;
-mod merged;
+mod nix_util;
 mod render;
-mod split;
 mod walk;
 
 use std::path::{Path, PathBuf};
@@ -48,7 +46,7 @@ fn main() -> ExitCode {
     }
     let Some(command) = parsed.command else {
         return usage_error(
-            "no command given (expected check, fix, explain, list, merge, split, or import)",
+            "no command given (expected check, fix, explain, list, or import)",
         );
     };
     match command {
@@ -56,8 +54,6 @@ fn main() -> ExitCode {
         Command::Fix => run_check(&parsed, true),
         Command::Explain => run_explain(&parsed),
         Command::List => run_list(),
-        Command::Merge => run_merge(&parsed),
-        Command::Split => run_split(&parsed),
         Command::Import => run_import(&parsed),
     }
 }
@@ -107,101 +103,6 @@ fn command_root(args: &Args) -> PathBuf {
         .first()
         .cloned()
         .unwrap_or_else(|| PathBuf::from("."))
-}
-
-fn run_merge(args: &Args) -> ExitCode {
-    let (Some(entry), Some(out)) = (&args.entry, &args.out) else {
-        return usage_error("merge requires --entry and --out");
-    };
-    let options = merge::MergeOptions {
-        root: command_root(args),
-        entry: entry.clone(),
-        out: out.clone(),
-        expand: args.expand.clone(),
-        dry_run: args.dry_run,
-    };
-    let report = match merge::merge(&options) {
-        Ok(report) => report,
-        Err(message) => {
-            eprintln!("error: {message}");
-            return ExitCode::FAILURE;
-        }
-    };
-    println!(
-        "inlined {} files into {out} ({} lines)",
-        report.inlined.len(),
-        report.out_lines
-    );
-    for (call, count) in &report.expansions {
-        println!("expanded `{call}` into {count} modules");
-    }
-    for (file, reason) in &report.kept {
-        println!("kept {file} as a file: {reason}");
-    }
-    for name in &report.dropped_bindings {
-        println!("removed let binding {name}: every use was expanded");
-    }
-    for file in &report.keyed_modules {
-        println!("keyed module {file}: listed as a module more than once");
-    }
-    for path in &report.partial_paths {
-        println!("sub-path reference {path}: directory not kept whole");
-    }
-    for file in &report.rewritten {
-        println!("rewrote {file}: entry reference now points at {out}");
-    }
-    for file in &report.verbatim {
-        println!("recorded {file} verbatim: the flake formatter would change it");
-    }
-    for file in &report.unreached {
-        println!("left {file} as a file: not reached from {entry}");
-    }
-    if !args.dry_run && !report.formatted {
-        println!("{out} not formatted: the root has no flake formatter for this system");
-    }
-    let verb = if args.dry_run {
-        "would delete"
-    } else {
-        "deleted"
-    };
-    let deleted = report.inlined.iter().filter(|file| *file != out).count();
-    println!(
-        "{verb} {deleted} inlined files; {} other .nix files untouched",
-        report.untouched
-    );
-    ExitCode::SUCCESS
-}
-
-fn run_split(args: &Args) -> ExitCode {
-    let Some(merged) = &args.merged else {
-        return usage_error("split requires --merged");
-    };
-    let options = split::SplitOptions {
-        root: command_root(args),
-        merged: merged.clone(),
-        dry_run: args.dry_run,
-    };
-    let report = match split::split(&options) {
-        Ok(report) => report,
-        Err(message) => {
-            eprintln!("error: {message}");
-            return ExitCode::FAILURE;
-        }
-    };
-    let verb = if args.dry_run {
-        "would restore"
-    } else {
-        "restored"
-    };
-    println!("{verb} {} files from {merged}", report.restored.len());
-    println!("restored {} expanded calls", report.expansions);
-    for file in &report.redirected {
-        println!("rewrote {file}: entry reference points back at the entry");
-    }
-    for note in &report.notes {
-        println!("note: {note}");
-    }
-    ExitCode::SUCCESS
 }
 
 fn run_list() -> ExitCode {
@@ -275,8 +176,8 @@ fn run_check(args: &Args, fix_mode: bool) -> ExitCode {
         config.is_enabled("wrapped-prose") && config.enabled.iter().any(|c| c == "wrapped-prose");
     let need_others = need_scattered || need_prose;
 
-    let (files, others, filter) =
-        match walk::collect_files_filtered(&paths, ignore_file.as_deref(), need_others) {
+    let (files, others) =
+        match walk::collect_files(&paths, ignore_file.as_deref(), need_others) {
             Ok(found) => found,
             Err(message) => {
                 eprintln!("error: {message}");
@@ -291,129 +192,65 @@ fn run_check(args: &Args, fix_mode: bool) -> ExitCode {
         .unwrap_or(1)
         .min(8);
 
-    let (mut inputs, warnings): (Vec<Input>, Vec<Option<String>>) =
-        if files.len() >= 16 && workers > 1 {
-            let next = std::sync::atomic::AtomicUsize::new(0);
-            let slots: Vec<std::sync::Mutex<Option<(Input, Option<String>)>>> =
-                (0..files.len()).map(|_| std::sync::Mutex::new(None)).collect();
-            std::thread::scope(|scope| {
-                for _ in 0..workers.min(files.len()) {
-                    scope.spawn(|| loop {
-                        let idx = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        if idx >= files.len() {
-                            break;
-                        }
-                        let path = &files[idx];
-                        let source = std::fs::read_to_string(path)
-                            .map_err(|err| format!("{}: {err}", path.display()));
-                        let mut warn = None;
-                        let virtuals = match source
-                            .as_deref()
-                            .map(|s| merged::expand(path, s, &filter))
-                        {
-                            Ok(Ok(virtuals)) => virtuals,
-                            Ok(Err(message)) => {
-                                warn = Some(format!(
-                                    "warning: {}: linted as one file, not per merged binding: {message}",
-                                    path.display()
-                                ));
-                                None
-                            }
-                            Err(_) => None,
-                        };
-                        let source = match source {
-                            Ok(s) => InputSource::Owned(s),
-                            Err(e) => InputSource::Err(e),
-                        };
-                        *slots[idx].lock().unwrap() = Some((
-                            Input {
-                                path: path.clone(),
-                                source,
-                                virtuals,
-                            },
-                            warn,
-                        ));
-                    });
-                }
-            });
-            slots
-                .into_iter()
-                .map(|s| s.into_inner().unwrap().unwrap())
-                .unzip()
-        } else {
-            files
-                .iter()
-                .map(|path| {
-                    let source = std::fs::read_to_string(path)
-                        .map_err(|err| format!("{}: {err}", path.display()));
-                    let mut warn = None;
-                    let virtuals = match source.as_deref().map(|s| merged::expand(path, s, &filter)) {
-                        Ok(Ok(virtuals)) => virtuals,
-                        Ok(Err(message)) => {
-                            warn = Some(format!(
-                                "warning: {}: linted as one file, not per merged binding: {message}",
-                                path.display()
-                            ));
-                            None
-                        }
-                        Err(_) => None,
-                    };
-                    let source = match source {
+    let mut inputs: Vec<Input> = if files.len() >= 16 && workers > 1 {
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let slots: Vec<std::sync::Mutex<Option<Input>>> =
+            (0..files.len()).map(|_| std::sync::Mutex::new(None)).collect();
+        std::thread::scope(|scope| {
+            for _ in 0..workers.min(files.len()) {
+                scope.spawn(|| loop {
+                    let idx = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    if idx >= files.len() {
+                        break;
+                    }
+                    let path = &files[idx];
+                    let source = match std::fs::read_to_string(path) {
                         Ok(s) => InputSource::Owned(s),
-                        Err(e) => InputSource::Err(e),
+                        Err(err) => InputSource::Err(format!("{}: {err}", path.display())),
                     };
-                    (
-                        Input {
-                            path: path.clone(),
-                            source,
-                            virtuals,
-                        },
-                        warn,
-                    )
-                })
-                .unzip()
-        };
-    for warn in warnings.into_iter().flatten() {
-        eprintln!("{warn}");
-    }
+                    *slots[idx].lock().unwrap() = Some(Input {
+                        path: path.clone(),
+                        source,
+                    });
+                });
+            }
+        });
+        slots
+            .into_iter()
+            .map(|s| s.into_inner().unwrap().unwrap())
+            .collect()
+    } else {
+        files
+            .iter()
+            .map(|path| {
+                let source = match std::fs::read_to_string(path) {
+                    Ok(s) => InputSource::Owned(s),
+                    Err(err) => InputSource::Err(format!("{}: {err}", path.display())),
+                };
+                Input {
+                    path: path.clone(),
+                    source,
+                }
+            })
+            .collect()
+    };
 
     let mut project_files: Vec<strictix_core::project::ProjectFile> =
         Vec::with_capacity(inputs.len());
-    let mut skipped: Vec<PathBuf> = Vec::new();
     for input in &mut inputs {
-        if let Some(virtuals) = &input.virtuals {
-            if matches!(input.source, InputSource::Owned(_)) {
-                for file in virtuals {
-                    if file.skipped {
-                        skipped.push(file.path.clone());
-                    } else {
-                        project_files.push(strictix_core::project::ProjectFile {
-                            path: file.path.clone(),
-                            source: file.mapped.text.clone(),
-                        });
-                    }
-                }
-            }
-        } else {
-            for file in input.virtuals.iter().flatten() {
-                if file.skipped {
-                    skipped.push(file.path.clone());
-                }
-            }
-            if matches!(input.source, InputSource::Owned(_)) {
-                let taken = std::mem::replace(&mut input.source, InputSource::Err(String::new()));
-                if let InputSource::Owned(source) = taken {
-                    let idx = project_files.len();
-                    project_files.push(strictix_core::project::ProjectFile {
-                        path: input.path.clone(),
-                        source,
-                    });
-                    input.source = InputSource::Project(idx);
-                }
+        if matches!(input.source, InputSource::Owned(_)) {
+            let taken = std::mem::replace(&mut input.source, InputSource::Err(String::new()));
+            if let InputSource::Owned(source) = taken {
+                let idx = project_files.len();
+                project_files.push(strictix_core::project::ProjectFile {
+                    path: input.path.clone(),
+                    source,
+                });
+                input.source = InputSource::Project(idx);
             }
         }
     }
-    let project = strictix_core::project::ProjectContext::new(project_files).with_present(skipped);
+    let project = strictix_core::project::ProjectContext::new(project_files);
     let formatter = format::command(&config);
 
     let run_one = |input: &Input| {
@@ -424,7 +261,6 @@ fn run_check(args: &Args, fix_mode: bool) -> ExitCode {
             fix_mode,
             !args.dry_run,
             &project,
-            &filter,
         );
         if let Some(command) = formatter {
             format::apply(
@@ -683,7 +519,6 @@ fn input_source<'a>(
 struct Input {
     path: PathBuf,
     source: InputSource,
-    virtuals: Option<Vec<merged::Virtual>>,
 }
 
 fn process_file(
@@ -693,7 +528,6 @@ fn process_file(
     fix_mode: bool,
     write: bool,
     project: &strictix_core::project::ProjectContext,
-    filter: &walk::Filter,
 ) -> FileResult {
     let path = &input.path;
     let source = match input_source(input, project) {
@@ -716,36 +550,19 @@ fn process_file(
     let mut write_error = None;
     let mut apply_error = None;
 
-    let (diagnostics, fixed, error) = match &input.virtuals {
-        Some(virtuals) => {
-            let run = merged::lint(
-                path,
-                source,
-                virtuals,
-                rules,
-                config,
-                fix_mode,
-                Some(project),
-                filter,
-            );
-            (run.diagnostics, run.fixed, run.error)
-        }
-        None => {
-            let run = strictix_core::rules::lint_project(
-                rules,
-                source,
-                Some(path),
-                config,
-                fix_mode,
-                Some(project),
-            );
-            (
-                run.diagnostics,
-                run.fixed,
-                run.error.map(|err| format!("{err:?}")),
-            )
-        }
-    };
+    let run = strictix_core::rules::lint_project(
+        rules,
+        source,
+        Some(path),
+        config,
+        fix_mode,
+        Some(project),
+    );
+    let (diagnostics, fixed, error) = (
+        run.diagnostics,
+        run.fixed,
+        run.error.map(|err| format!("{err:?}")),
+    );
     let fixed = if fix_mode { fixed } else { None };
     if fix_mode {
         let fix_count = diagnostics.iter().filter(|d| d.fix.is_some()).count();

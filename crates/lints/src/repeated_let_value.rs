@@ -1,6 +1,4 @@
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
-
 use strictix_core::config::LintConfig;
 use strictix_core::diagnostic::{Diagnostic, Severity};
 use strictix_core::project::ProjectContext;
@@ -12,14 +10,12 @@ use strictix_syntax::{
 };
 
 use crate::config_file_rules::relative;
-use crate::duplicate_definitions::merged_modules;
 
 const CODE: &str = "repeated-let-value";
 const MIN_MODULES: usize = 4;
 
 struct Site {
     file: usize,
-    module: Option<String>,
     range: TextRange,
     name: String,
 }
@@ -121,46 +117,27 @@ fn index(project: &ProjectContext, config: &LintConfig) -> Findings {
         if tree.error_nodes().next().is_some() {
             continue;
         }
-        let modules: Vec<(Option<String>, &SyntaxNode)> = match merged_modules(&tree, source) {
-            Some(bindings) => bindings
-                .into_iter()
-                .filter(|(_, _, path)| {
-                    !path
-                        .as_deref()
-                        .is_some_and(|path| config.is_generated(Path::new(path)))
-                })
-                .map(|(name, node, _)| (Some(name), node))
-                .collect(),
-            None => vec![(None, &tree)],
-        };
-        for (module, node) in modules {
-            let mut seen = HashSet::new();
-            for (name, value, range) in let_values(node, source) {
-                if seen.insert(value.clone()) {
-                    by_value.entry(value).or_default().push(Site {
-                        file,
-                        module: module.clone(),
-                        range,
-                        name,
-                    });
-                }
+        let mut seen = HashSet::new();
+        for (name, value, range) in let_values(&tree, source) {
+            if seen.insert(value.clone()) {
+                by_value.entry(value).or_default().push(Site {
+                    file,
+                    range,
+                    name,
+                });
             }
         }
     }
     let mut findings = vec![Vec::new(); files.len()];
     let place = |site: &Site, from: usize| {
         let line = lines[site.file].partition_point(|&start| start <= site.range.start() as usize);
-        let at = if site.file == from {
+        if site.file == from {
             format!("line {line}")
         } else {
             format!(
                 "{}:{line}",
                 relative(&files[from].path, &files[site.file].path).display()
             )
-        };
-        match &site.module {
-            Some(name) => format!("{name} ({at})"),
-            None => at,
         }
     };
     for (value, sites) in &by_value {
@@ -213,7 +190,7 @@ impl Rule for RepeatedLetValue {
     }
 
     fn description(&self) -> &'static str {
-        "Flags a value that `let` bindings compute in at least `min-modules` (default 4) modules (files, or top-level bindings of a `strictix merge` file), compared by whitespace-normalized text whatever the binding's name: `runtimeDir = \"/run/user/${toString user.uid}\";` in four modules is one fact computed four times. Aliases (a name or attribute path such as `config.user.name`), literals, plain strings and `import ./x.nix` applied to any arguments (the file is the one definition each module reads) are not computations and are skipped. Every site is reported, naming the others; define the value once, as a read-only option or a module argument. Files and bindings under a `lint.generated` prefix are left out."
+        "Flags a value that `let` bindings compute in at least `min-modules` (default 4) files, compared by whitespace-normalized text whatever the binding's name: `runtimeDir = \"/run/user/${toString user.uid}\";` in four modules is one fact computed four times. Aliases (a name or attribute path such as `config.user.name`), literals, plain strings and `import ./x.nix` applied to any arguments (the file is the one definition each module reads) are not computations and are skipped. Every site is reported, naming the others; define the value once, as a read-only option or a module argument. Files under a `lint.generated` prefix are left out."
     }
 
     fn severity(&self) -> Severity {

@@ -32,13 +32,9 @@ slop.nix:6:7: error[dangling-path]: path './missing' does not exist (resolved to
 | `fix [PATH...]` | Apply every safe fix, repeating until nothing changes. `--dry-run` shows the diff. |
 | `list` | List rules, marking opt-in ones. |
 | `explain CODE` | Print one rule's full description and settings. |
-| `merge --entry FILE --out FILE` | Inline every `.nix` file reachable from the entry into one file. |
-| `split --merged FILE` | Write a merged file back out to the original files. |
 | `import [PATH...]` | Inline the files a module reads as the generator data that prints them; `--split` writes each tree to `<file>.nix` beside the source instead. `--dry-run` shows the diff. |
 
 Common flags: `--format human|json`, `--enable CODE`, `--disable CODE` (wins over enable), `--schema options.json`, `--config FILE`, `--ignore-file FILE`.
-
-**merge / split.** Each merged file becomes a `let` binding, and a `merge_manifest` value records where every binding came from, so `split` can restore the tree. Edits made in the merged file land in the original files. `--expand NAME` evaluates calls of a file-discovery helper into explicit module lists. `check` and `fix` lint a merged file as the files it came from.
 
 **import.** A module that points at a source file keeps that data in the module: `text = builtins.readFile ./x.lisp`, `environment.etc."x.css".source = ./x.css` and an entry of a `src` or `patches` list become the finix generator call whose syntax tree, or CSS value, holds the file — `generators.lisp.render (...)`, `generators.cssSource [ ... ]` — written at that option, and the source file is deleted. A file read more than once becomes one binding its sites share, added to the module's own top-level `let` when it has one and to a new one otherwise; a module that never named `generators` gains the argument; a file read by several modules is left for its owner to keep in one place. Nothing is written beside the module, and there is no sidecar form.
 
@@ -48,7 +44,7 @@ Languages: css, glsl, javascript, lisp, lua, luau, markdown, patch, python, shel
 
 ## Dependencies
 
-Build: Rust, the tree-sitter grammars in `Cargo.lock`, and `mimalloc` on musl targets. Linux Nix builds produce a fully static musl binary (0 dynamic libraries, 1 store path). `deprecated-package-alias` carries `crates/lints/data/nixpkgs-renames.tsv`, every `'OLD' has been renamed to 'NEW'` warning alias in the locked nixpkgs' `pkgs/top-level/aliases.nix`, written by `nix run .#nixpkgs-renames` and compared by `nix flake check`; after `nix flake update nixpkgs`, run it again. Run time: nothing for `check`, `fix`, `list` and `explain`. `merge`, `split` and `import` call `nix` to evaluate `--expand` helpers and the default `--generators` flake, to render each conversion before writing it, and to run the flake's `formatter` when it has one. The `unformatted-file` rule runs whatever formatter you configure.
+Build: Rust, the tree-sitter grammars in `Cargo.lock`, and `mimalloc` on musl targets. Linux Nix builds produce a fully static musl binary (0 dynamic libraries, 1 store path). `deprecated-package-alias` carries `crates/lints/data/nixpkgs-renames.tsv`, every `'OLD' has been renamed to 'NEW'` warning alias in the locked nixpkgs' `pkgs/top-level/aliases.nix`, written by `nix run .#nixpkgs-renames` and compared by `nix flake check`; after `nix flake update nixpkgs`, run it again. Run time: nothing for `check`, `fix`, `list` and `explain`. `import` calls `nix` to evaluate the default `--generators` flake, to render each conversion before writing it, and to run the flake's `formatter` when it has one. The `unformatted-file` rule runs whatever formatter you configure.
 
 ## Config
 

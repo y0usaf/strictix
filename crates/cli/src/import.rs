@@ -10,7 +10,7 @@ use strictix_syntax::{
     SyntaxKind, SyntaxNode, TextRange,
 };
 
-use crate::merge;
+use crate::nix_util;
 use crate::walk;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -63,7 +63,7 @@ pub fn run(options: &Options) -> Result<Report, String> {
     } else {
         options.paths.clone()
     };
-    let (files, _, _) = walk::collect_files_filtered(&paths, None, false)?;
+    let (files, _) = walk::collect_files(&paths, None, false)?;
     let mut scanned_roots: Vec<PathBuf> = Vec::new();
     for path in &paths {
         let root = if path.is_dir() {
@@ -207,7 +207,7 @@ pub fn run(options: &Options) -> Result<Report, String> {
                 .map_err(|e| format!("cannot read the current directory: {e}"))?;
             format!(
                 "(builtins.getFlake {}).inputs.nix-generators.lib",
-                merge::nix_string(&root.display().to_string())
+                nix_util::nix_string(&root.display().to_string())
             )
         }
     };
@@ -523,7 +523,7 @@ pub fn run(options: &Options) -> Result<Report, String> {
         .iter()
         .map(|path| path.display().to_string())
         .collect();
-    let _ = merge::format_files(&options.root, &paths);
+    let _ = nix_util::format_files(&options.root, &paths);
     report.inlined = spliced
         .iter()
         .map(|target| {
@@ -1343,7 +1343,7 @@ fn named_file(target: &Path, code: &str) -> String {
         .unwrap_or_default();
     format!(
         "generators.sourceFile {} ({code})",
-        merge::nix_string(&name)
+        nix_util::nix_string(&name)
     )
 }
 
@@ -1469,7 +1469,7 @@ fn cut(line: &str) -> String {
 fn comparison(target: &Path, code: &str) -> String {
     format!(
         "(({code}) == builtins.readFile {})",
-        merge::nix_string(&target.display().to_string())
+        nix_util::nix_string(&target.display().to_string())
     )
 }
 

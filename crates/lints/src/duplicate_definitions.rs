@@ -1,14 +1,12 @@
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
-
 use strictix_core::config::LintConfig;
 use strictix_core::diagnostic::{Diagnostic, Severity};
 use strictix_core::project::ProjectContext;
 use strictix_core::rules::Rule;
 use strictix_core::semantic::SemanticModel;
 use strictix_syntax::{
-    parse, AstNode, AttrItem, AttrName, AttrsetExpr, Binding, Expr, Root, StringPart, SyntaxKind,
-    SyntaxNode, TextRange,
+    parse, AstNode, AttrItem, AttrName, AttrsetExpr, Expr, StringPart, SyntaxKind, SyntaxNode,
+    TextRange,
 };
 
 use crate::config_file_rules::relative;
@@ -18,13 +16,8 @@ const CODE: &str = "duplicate-definitions";
 
 type Leaf = (Box<[u32]>, u32);
 
-struct Module {
-    file: usize,
-    name: Option<String>,
-}
-
 struct Set {
-    module: usize,
+    file: usize,
     anchor: TextRange,
     parent: Option<(usize, Box<[u32]>)>,
     children: Vec<(Box<[u32]>, usize)>,
@@ -91,12 +84,12 @@ impl Builder<'_, '_> {
         self.values.id(&normalized(text))
     }
 
-    fn build(&mut self, set: AttrsetExpr<'_>, module: usize, anchor: TextRange) -> usize {
+    fn build(&mut self, set: AttrsetExpr<'_>, file: usize, anchor: TextRange) -> usize {
         let source = self.source;
         self.seen.insert(set.syntax().range().start());
         let index = self.sets.len();
         self.sets.push(Set {
-            module,
+            file,
             anchor,
             parent: None,
             children: Vec::new(),
@@ -113,7 +106,7 @@ impl Builder<'_, '_> {
                     let key: Box<[u32]> = path.elements().map(|e| self.segment(e)).collect();
                     let child = attrset_of(value)
                         .filter(|inner| inner.items().next().is_some())
-                        .map(|inner| self.build(inner, module, path.syntax().content_range()));
+                        .map(|inner| self.build(inner, file, path.syntax().content_range()));
                     match child {
                         Some(child) => {
                             self.sets[child].parent = Some((index, key.clone()));
@@ -150,7 +143,7 @@ impl Builder<'_, '_> {
         index
     }
 
-    fn module(&mut self, root: &SyntaxNode, module: usize) {
+    fn file(&mut self, root: &SyntaxNode, file: usize) {
         for node in root.descendants() {
             if node.kind() != SyntaxKind::AttrsetExpr || self.seen.contains(&node.range().start()) {
                 continue;
@@ -159,105 +152,9 @@ impl Builder<'_, '_> {
                 continue;
             };
             let start = node.content_range().start();
-            self.build(set, module, TextRange::new(start, start + 1));
+            self.build(set, file, TextRange::new(start, start + 1));
         }
     }
-}
-
-fn plain_string(value: Expr<'_>, source: &str) -> Option<String> {
-    let Expr::String(string) = value else {
-        return None;
-    };
-    string
-        .parts()
-        .map(|part| match part {
-            StringPart::Content(token) => Some(token.text(source)),
-            StringPart::Interp(_) => None,
-        })
-        .collect()
-}
-
-fn bindings<'t>(
-    items: impl Iterator<Item = AttrItem<'t>>,
-    source: &str,
-) -> Vec<(String, Binding<'t>)> {
-    items
-        .filter_map(|item| {
-            let AttrItem::Binding(binding) = item else {
-                return None;
-            };
-            let mut elements = binding.attrpath()?.elements();
-            let (Some(AttrName::Ident(name)), None) = (elements.next(), elements.next()) else {
-                return None;
-            };
-            Some((name.text(source).to_owned(), binding))
-        })
-        .collect()
-}
-
-fn manifest_paths(manifest: Option<Expr<'_>>, source: &str) -> HashMap<String, String> {
-    let files = manifest
-        .and_then(attrset_of)
-        .and_then(|set| {
-            bindings(set.items(), source)
-                .into_iter()
-                .find(|(name, _)| name == "files")
-        })
-        .and_then(|(_, files)| files.value())
-        .and_then(attrset_of);
-    files.map_or_else(HashMap::new, |files| {
-        bindings(files.items(), source)
-            .into_iter()
-            .filter_map(|(name, path)| Some((name, plain_string(path.value()?, source)?)))
-            .collect()
-    })
-}
-
-pub(crate) type MergedModule<'t> = (String, &'t SyntaxNode, Option<String>);
-
-pub(crate) fn merged_modules<'t>(
-    tree: &'t SyntaxNode,
-    source: &str,
-) -> Option<Vec<MergedModule<'t>>> {
-    let Expr::Let(top) = Root::cast(tree)?.expr()? else {
-        return None;
-    };
-    let mut body = top.body()?;
-    while let Expr::Paren(paren) = body {
-        body = paren.expr()?;
-    }
-    let Expr::Apply(outer) = body else {
-        return None;
-    };
-    let Expr::Apply(inner) = outer.func()? else {
-        return None;
-    };
-    if inner.func()?.content_text(source) != "builtins.seq" {
-        return None;
-    }
-    let Expr::Ident(manifest) = inner.arg()? else {
-        return None;
-    };
-    let manifest = manifest.text(source);
-    let (modules, manifests): (Vec<_>, Vec<_>) = bindings(top.bindings()?.items(), source)
-        .into_iter()
-        .partition(|(name, _)| name != manifest);
-    let paths = manifest_paths(
-        manifests
-            .into_iter()
-            .next()
-            .and_then(|(_, binding)| binding.value()),
-        source,
-    );
-    Some(
-        modules
-            .into_iter()
-            .map(|(name, binding)| {
-                let path = paths.get(&name).cloned();
-                (name, binding.syntax(), path)
-            })
-            .collect(),
-    )
 }
 
 struct Findings(Vec<Vec<(TextRange, String)>>);
@@ -266,7 +163,6 @@ struct Index<'p> {
     project: &'p ProjectContext,
     min_leaves: usize,
     lines: Vec<Vec<u32>>,
-    modules: Vec<Module>,
     sets: Vec<Set>,
     segments: Interner,
 }
@@ -278,20 +174,13 @@ impl Index<'_> {
 
     fn site(&self, set: usize, from: usize) -> String {
         let set = &self.sets[set];
-        let module = &self.modules[set.module];
-        let line = self.line(module.file, set.anchor.start());
+        let line = self.line(set.file, set.anchor.start());
         let files = self.project.sources();
-        if module.file == from {
-            return match &module.name {
-                Some(name) => format!("{name} (line {line})"),
-                None => format!("line {line}"),
-            };
+        if set.file == from {
+            return format!("line {line}");
         }
-        let path = relative(&files[from].path, &files[module.file].path);
-        match &module.name {
-            Some(name) => format!("{name} ({}:{line})", path.display()),
-            None => format!("{}:{line}", path.display()),
-        }
+        let path = relative(&files[from].path, &files[set.file].path);
+        format!("{}:{line}", path.display())
     }
 
     fn sites(&self, sets: impl Iterator<Item = usize>, from: usize) -> String {
@@ -313,7 +202,6 @@ fn index(project: &ProjectContext, config: &LintConfig) -> Findings {
     let mut segments = Interner::default();
     let mut values = Interner::default();
     let mut sets = Vec::new();
-    let mut modules = Vec::new();
     let mut lines = Vec::new();
     for (file, entry) in files.iter().enumerate() {
         let source = entry.source.as_str();
@@ -340,24 +228,7 @@ fn index(project: &ProjectContext, config: &LintConfig) -> Findings {
             sets: &mut sets,
             seen: HashSet::new(),
         };
-        match merged_modules(&tree, source) {
-            Some(bindings) => {
-                for (name, node, path) in bindings {
-                    if path.is_some_and(|path| config.is_generated(Path::new(&path))) {
-                        continue;
-                    }
-                    modules.push(Module {
-                        file,
-                        name: Some(name),
-                    });
-                    builder.module(node, modules.len() - 1);
-                }
-            }
-            None => {
-                modules.push(Module { file, name: None });
-                builder.module(&tree, modules.len() - 1);
-            }
-        }
+        builder.file(&tree, file);
     }
     let index = Index {
         project,
@@ -365,7 +236,6 @@ fn index(project: &ProjectContext, config: &LintConfig) -> Findings {
             .setting_usize(CODE, "min-leaves")
             .unwrap_or(MIN_LEAVES),
         lines,
-        modules,
         sets,
         segments,
     };
@@ -404,8 +274,8 @@ fn identical(index: &Index<'_>, findings: &mut [Vec<(TextRange, String)>]) {
     let mut reported = vec![false; classes.len()];
     for id in order {
         let class = &classes[id];
-        let modules: HashSet<usize> = class.iter().map(|&s| sets[s].module).collect();
-        if modules.len() < 2 {
+        let files: HashSet<usize> = class.iter().map(|&s| sets[s].file).collect();
+        if files.len() < 2 {
             continue;
         }
         let covered = class.iter().all(|&site| {
@@ -424,7 +294,7 @@ fn identical(index: &Index<'_>, findings: &mut [Vec<(TextRange, String)>]) {
         reported[id] = true;
         let count = sets[class[0]].leaves.len();
         for &site in class {
-            let file = index.modules[sets[site].module].file;
+            let file = sets[site].file;
             let others = index.sites(class.iter().copied().filter(|&o| o != site), file);
             findings[file].push((
                 sets[site].anchor,
@@ -467,7 +337,7 @@ fn overlapping(index: &Index<'_>, findings: &mut [Vec<(TextRange, String)>]) {
     for roots in postings.values() {
         for (n, &a) in roots.iter().enumerate() {
             for &b in &roots[n + 1..] {
-                if sets[a].module != sets[b].module {
+                if sets[a].file != sets[b].file {
                     *counts.entry((a, b)).or_default() += 1;
                 }
             }
@@ -529,7 +399,7 @@ fn overlapping(index: &Index<'_>, findings: &mut [Vec<(TextRange, String)>]) {
             String::new()
         };
         for (site, other) in [(a, b), (b, a)] {
-            let file = index.modules[sets[site].module].file;
+            let file = sets[site].file;
             findings[file].push((
                 sets[site].anchor,
                 format!(
@@ -555,7 +425,7 @@ impl Rule for DuplicateDefinitions {
     }
 
     fn description(&self) -> &'static str {
-        "Flags attrset subtrees with at least `min-leaves` (default 8) leaf bindings that are identical (every relative key path and whitespace-normalized value) in two or more modules: different files, or different top-level bindings of a `strictix merge` file. Each group is reported once at every site, naming the others. When whole subtrees differ, two root attrsets (a module body, a `let` value, a list element; never one nested under a different key) that still share at least `min-leaves` identical key-path/value leaves are reported at the deepest pair holding all of them, with the count and a per-key breakdown. Keys are compared by full path, so a setting under a different section never matches. Files under a `lint.generated` prefix (and bindings of a `strictix merge` file whose manifest path is under one) are left out, since a generator, not a person, repeats their records."
+        "Flags attrset subtrees with at least `min-leaves` (default 8) leaf bindings that are identical (every relative key path and whitespace-normalized value) in two or more files. Each group is reported once at every site, naming the others. When whole subtrees differ, two root attrsets (a module body, a `let` value, a list element; never one nested under a different key) that still share at least `min-leaves` identical key-path/value leaves are reported at the deepest pair holding all of them, with the count and a per-key breakdown. Keys are compared by full path, so a setting under a different section never matches. Files under a `lint.generated` prefix are left out, since a generator, not a person, repeats their records."
     }
 
     fn severity(&self) -> Severity {
