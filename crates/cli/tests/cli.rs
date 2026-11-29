@@ -364,6 +364,164 @@ fn unformatted_file_reports_the_first_line_the_formatter_changes() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+#[test]
+fn deprecated_package_alias_respects_local_literals_parens_and_nixpkgs_legacy_packages() {
+    let dir = temp_tree(
+        "deprecated-package-alias",
+        &[
+            ("local_let.nix", "let pkgs = { swww = 1; }; in pkgs.swww
+"),
+            ("local_rec.nix", "rec { pkgs = { swww = 1; }; x = pkgs.swww; }
+"),
+            ("paren_with.nix", "{ pkgs }: with (pkgs).xorg; libX11
+"),
+            (
+                "nixpkgs_legacy.nix",
+                "{ nixpkgs, system }: nixpkgs.legacyPackages.${system}.swww
+",
+            ),
+            (
+                "inputs_nixpkgs_legacy.nix",
+                "{ inputs, system }: inputs.nixpkgs.legacyPackages.${system}.xorg.libX11
+",
+            ),
+            (
+                "with_nixpkgs_legacy_interp.nix",
+                "{ nixpkgs, system }: with nixpkgs.legacyPackages.${system}.xorg; libX11
+",
+            ),
+            (
+                "with_nixpkgs_legacy_static.nix",
+                "{ nixpkgs }: with nixpkgs.legacyPackages.x86_64-linux.xorg; libX11
+",
+            ),
+            (
+                "other_legacy_one.nix",
+                "{ other, system }: other.legacyPackages.${system}.swww
+",
+            ),
+            (
+                "other_legacy_multi.nix",
+                "{ other, system }: other.legacyPackages.${system}.xorg.libX11
+",
+            ),
+        ],
+    );
+
+    let check = run_in(&dir, &["check", "."]);
+    let check_out = stdout(&check);
+    assert!(
+        !check_out.contains("local_let.nix"),
+        "local let pkgs should not trigger deprecated-package-alias: {check_out}"
+    );
+    assert!(
+        !check_out.contains("local_rec.nix"),
+        "local rec pkgs should not trigger deprecated-package-alias: {check_out}"
+    );
+    let paren_check = run_in(&dir, &["check", "paren_with.nix"]);
+    assert!(
+        !stdout(&paren_check).contains("deprecated-package-alias"),
+        "parenthesized select base must not trigger deprecated-package-alias: {}",
+        stdout(&paren_check)
+    );
+    let interp_check = run_in(
+        &dir,
+        &[
+            "check",
+            "--disable",
+            "unsafe-with-shadowing",
+            "with_nixpkgs_legacy_interp.nix",
+        ],
+    );
+    assert!(
+        stdout(&interp_check).contains("deprecated-package-alias"),
+        "interpolated nixpkgs.legacyPackages with-scope should still report diagnostic: {}",
+        stdout(&interp_check)
+    );
+    assert!(
+        !check_out.contains("other_legacy_one.nix"),
+        "other.legacyPackages single-segment alias should not trigger: {check_out}"
+    );
+    assert!(
+        check_out.contains("other_legacy_multi.nix")
+            && check_out.contains("deprecated-package-alias"),
+        "other.legacyPackages multi-segment alias should report warning: {check_out}"
+    );
+    let other_multi_check = run_in(&dir, &["check", "other_legacy_multi.nix"]);
+    let other_multi_out = stdout(&other_multi_check);
+    assert!(
+        !other_multi_out.contains("`sets` setting"),
+        "multi-segment unknown receiver must not suggest sets setting: {other_multi_out}"
+    );
+
+    let fix = run_in(
+        &dir,
+        &[
+            "fix",
+            "--disable",
+            "useless-parens",
+            "--disable",
+            "unsafe-with-shadowing",
+            "--disable",
+            "redundant-with",
+            ".",
+        ],
+    );
+    assert!(
+        fix.status.code().is_some(),
+        "fix exited cleanly: {}",
+        stdout(&fix)
+    );
+
+    assert_eq!(
+        std::fs::read_to_string(dir.join("local_let.nix")).unwrap(),
+        "let pkgs = { swww = 1; }; in pkgs.swww
+"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("local_rec.nix")).unwrap(),
+        "rec { pkgs = { swww = 1; }; x = pkgs.swww; }
+"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("paren_with.nix")).unwrap(),
+        "{ pkgs }: with (pkgs).xorg; libX11
+"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("nixpkgs_legacy.nix")).unwrap(),
+        "{ nixpkgs, system }: nixpkgs.legacyPackages.${system}.awww
+"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("inputs_nixpkgs_legacy.nix")).unwrap(),
+        "{ inputs, system }: inputs.nixpkgs.legacyPackages.${system}.libx11
+"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("with_nixpkgs_legacy_interp.nix")).unwrap(),
+        "{ nixpkgs, system }: with nixpkgs.legacyPackages.${system}.xorg; libX11
+"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("with_nixpkgs_legacy_static.nix")).unwrap(),
+        "{ nixpkgs }: with nixpkgs.legacyPackages.x86_64-linux.xorg; nixpkgs.legacyPackages.x86_64-linux.libx11
+"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("other_legacy_one.nix")).unwrap(),
+        "{ other, system }: other.legacyPackages.${system}.swww
+"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("other_legacy_multi.nix")).unwrap(),
+        "{ other, system }: other.legacyPackages.${system}.xorg.libX11
+"
+    );
+
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 fn temp_tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
         "strictix-{name}-{}-{}",

@@ -5,7 +5,7 @@ use strictix_core::config::LintConfig;
 use strictix_core::diagnostic::{Diagnostic, Severity};
 use strictix_core::fix::Fix;
 use strictix_core::rules::Rule;
-use strictix_core::semantic::SemanticModel;
+use strictix_core::semantic::{BindingKind, SemanticModel};
 use strictix_syntax::{
     AstNode, AttrName, Expr, SelectExpr, SyntaxKind, SyntaxToken, TextRange, WithExpr,
 };
@@ -14,6 +14,7 @@ use crate::advanced_rules::{with_removal_fix, UnsafeWithShadowing};
 use crate::builtin_value_rules::literal_string;
 use crate::config_text_generator::is_ident;
 use crate::lib_helpers::unparen;
+use crate::static_binding::value;
 
 const CODE: &str = "deprecated-package-alias";
 const SETS: [&str; 3] = ["pkgs", "final", "prev"];
@@ -101,7 +102,7 @@ fn receiver<'a>(expr: Expr<'a>, source: &str) -> Option<Receiver<'a>> {
     match expr {
         Expr::Ident(token) => Some((token, Vec::new())),
         Expr::Select(select) if select.default().is_none() => {
-            let Some(Expr::Ident(base)) = select.base().and_then(unparen) else {
+            let Some(Expr::Ident(base)) = select.base() else {
                 return None;
             };
             let names = select
@@ -115,12 +116,40 @@ fn receiver<'a>(expr: Expr<'a>, source: &str) -> Option<Receiver<'a>> {
     }
 }
 
-fn legacy_packages(before: &[Option<String>]) -> bool {
-    before.len() >= 2 && before[before.len() - 2].as_deref() == Some("legacyPackages")
+fn legacy_packages(head: Option<&str>, before: &[Option<String>]) -> bool {
+    if before.len() < 2 || before[before.len() - 2].as_deref() != Some("legacyPackages") {
+        return false;
+    }
+    if before.len() == 2 {
+        head == Some("nixpkgs")
+    } else {
+        before[before.len() - 3].as_deref() == Some("nixpkgs")
+    }
 }
 
-fn package_set(source: &str, sets: &[&str], head: &SyntaxToken, before: &[Option<String>]) -> bool {
-    legacy_packages(before) || (before.is_empty() && sets.contains(&head.text(source)))
+fn local_value(model: &SemanticModel<'_>, head: &SyntaxToken) -> bool {
+    let Some(binding) = model.resolve(head) else {
+        return false;
+    };
+    if !matches!(binding.kind, BindingKind::LetBinding | BindingKind::RecAttr) {
+        return false;
+    }
+    !matches!(
+        value(head, model).and_then(unparen),
+        Some(Expr::Select(_) | Expr::Apply(_) | Expr::Ident(_))
+    )
+}
+
+fn package_set(
+    model: &SemanticModel<'_>,
+    sets: &[&str],
+    head: &SyntaxToken,
+    before: &[Option<String>],
+) -> bool {
+    let head_name = head.text(model.source());
+    !local_value(model, head)
+        && (legacy_packages(Some(head_name), before)
+            || (before.is_empty() && sets.contains(&head_name)))
 }
 
 fn with_is_package_set(model: &SemanticModel<'_>, sets: &[&str], site: usize) -> bool {
@@ -129,7 +158,7 @@ fn with_is_package_set(model: &SemanticModel<'_>, sets: &[&str], site: usize) ->
         .and_then(|namespace| receiver(namespace, source))
         .is_some_and(|(head, names)| {
             let before: Vec<Option<String>> = names.into_iter().map(|(name, _)| name).collect();
-            package_set(source, sets, head, &before)
+            package_set(model, sets, head, &before)
         })
 }
 
@@ -188,13 +217,14 @@ impl DeprecatedPackageAlias {
         new: &str,
         range: TextRange,
         receiver: &str,
+        sets: &[&str],
     ) -> Diagnostic {
-        self.unfixed(
-            old,
-            new,
-            range,
-            format!("`{receiver}` is not known to be nixpkgs; if it is, write `{new}` from it, or name it in the `sets` setting so fix does"),
-        )
+        let help = if is_ident(receiver) && !sets.contains(&receiver) {
+            format!("`{receiver}` is not known to be nixpkgs; if it is, write `{new}` from it, or name it in the `sets` setting so fix does")
+        } else {
+            format!("`{receiver}` is not known to be nixpkgs; if it is, write `{new}` from it")
+        };
+        self.unfixed(old, new, range, help)
     }
 
     fn unfixed(&self, old: &str, new: &str, range: TextRange, help: String) -> Diagnostic {
@@ -237,9 +267,10 @@ impl DeprecatedPackageAlias {
         }
         let mut at = 0;
         while at < names.len() {
-            let known = legacy_packages(&names[..at])
-                || (at == 0
-                    && matches!(base, Some(Expr::Ident(token)) if sets.contains(&token.text(source))));
+            let known = match base {
+                Some(Expr::Ident(token)) => package_set(model, sets, token, &names[..at]),
+                _ => legacy_packages(None, &names[..at]),
+            };
             let mut matched = None;
             for len in (1..=longest.min(names.len() - at)).rev() {
                 if !known && len == 1 {
@@ -265,7 +296,7 @@ impl DeprecatedPackageAlias {
                 };
                 let receiver_start = select.syntax().content_range().start();
                 let receiver = &source[receiver_start as usize..receiver_end as usize];
-                diags.push(self.unknown_receiver(&old, new, range, receiver));
+                diags.push(self.unknown_receiver(&old, new, range, receiver, sets));
             }
             at += len;
         }
@@ -304,7 +335,7 @@ impl DeprecatedPackageAlias {
             let namespace = with_namespace(model, model.with_sites()[innermost].scope_range)?;
             let range_of = namespace.content_range();
             let receiver = &model.source()[range_of.start() as usize..range_of.end() as usize];
-            return Some(self.unknown_receiver(old, new, range, receiver));
+            return Some(self.unknown_receiver(old, new, range, receiver, sets));
         }
         if !is_ident(head(new)) || model.resolve_lexical(head(new), offset).is_some() {
             return Some(self.unfixed(
@@ -395,18 +426,18 @@ impl DeprecatedPackageAlias {
                 if known {
                     diags.push(self.unfixed(&old, new, token.range(), help));
                 } else {
-                    diags.push(self.unknown_receiver(&old, new, token.range(), &head_name));
+                    diags.push(self.unknown_receiver(&old, new, token.range(), &head_name, sets));
                 }
                 return;
             }
-            if !package_set(source, sets, namespace_head, &path[1..from]) {
+            if !package_set(model, sets, namespace_head, &path[1..from]) {
                 let receiver = &source[namespace_head.range().start() as usize..if from == 1 {
                     namespace_head.range().end()
                 } else {
                     names[from - 2].1.end()
                 }
                     as usize];
-                diags.push(self.unknown_receiver(&old, new, token.range(), receiver));
+                diags.push(self.unknown_receiver(&old, new, token.range(), receiver, sets));
                 return;
             }
             let namespace_start = namespace_head.range().start();
@@ -417,7 +448,10 @@ impl DeprecatedPackageAlias {
             };
             if deferred {
                 diags.push(self.after_with_removal(&old, new, token.range()));
-            } else if same_binding(model, &head_name, namespace_start, offset) {
+            } else if names[..from - 1]
+                .iter()
+                .all(|(segment, _)| segment.is_some())
+                && same_binding(model, &head_name, namespace_start, offset) {
                 let prefix = &source[namespace_start as usize..prefix_end as usize];
                 diags.push(self.fixed(
                     &old,
@@ -442,7 +476,7 @@ impl Rule for DeprecatedPackageAlias {
     }
 
     fn description(&self) -> &'static str {
-        "Flags a nixpkgs attribute that nixpkgs keeps only as a warning alias for a renamed package, such as `xorg.libX11` for `libx11`, which makes every evaluation that reaches it print `evaluation warning: The xorg package set has been deprecated`. The renames come from the `warnAlias`/`warnOnInstantiate` definitions in nixpkgs' `pkgs/top-level/aliases.nix`, read by `nix run .#nixpkgs-renames` from the nixpkgs strictix is locked to; an alias whose message is not a plain `'OLD' has been renamed to 'NEW'` is left alone. An alias is matched only on a receiver known to be nixpkgs: a name in the `sets` setting (default `pkgs`, `final`, `prev`) or a path ending in `legacyPackages.SYSTEM`, selected from directly (`pkgs.xorg.libX11.dev`, `pkgs.swww`) or opened with `with` (`with pkgs; xorg.libX11`, `with pkgs.xorg; libX11`); on any other receiver (`custom.xorg.libX11`, `pkgs.pkgsCross.X.xorg.libX11`, `with p; xorg.libX11`) a multi-segment alias is reported without a fix, with help to name the receiver in `sets`, and a one-segment alias is left alone. Fix rewrites the selection, `xorg.libX11` under `with pkgs;` to `libx11`, and `libX11` under `with pkgs.xorg;` to `pkgs.libx11`; it is withheld, with help, when the new name is shadowed by a lexical binding, when the innermost `with` is not the package set but an outer one is, and when `xorg` is a binding of its own (an argument or `let`). A `with` or argument left unused is for `redundant-with` and `unused-formal`."
+        "Flags a nixpkgs attribute that nixpkgs keeps only as a warning alias for a renamed package, such as `xorg.libX11` for `libx11`, which makes every evaluation that reaches it print `evaluation warning: The xorg package set has been deprecated`. The renames come from the `warnAlias`/`warnOnInstantiate` definitions in nixpkgs' `pkgs/top-level/aliases.nix`, read by `nix run .#nixpkgs-renames` from the nixpkgs strictix is locked to; an alias whose message is not a plain `'OLD' has been renamed to 'NEW'` is left alone. An alias is fixed only on a receiver known to be nixpkgs: a name in the `sets` setting (default `pkgs`, `final`, `prev`) or a path ending in `nixpkgs.legacyPackages.SYSTEM`, where the head is not a local `let` or `rec` binding of a literal value, selected from directly (`pkgs.xorg.libX11.dev`, `pkgs.swww`, `nixpkgs.legacyPackages.${system}.swww`) or opened with `with` (`with pkgs; xorg.libX11`, `with pkgs.xorg; libX11`); on any other receiver (`custom.xorg.libX11`, `pkgs.pkgsCross.X.xorg.libX11`, `other.legacyPackages.${system}.xorg.libX11`, `with p; xorg.libX11`) a multi-segment alias is reported without a fix, with help to name a single-identifier receiver in `sets`, and a one-segment alias is left alone. Fix rewrites the selection, `xorg.libX11` under `with pkgs;` to `libx11`, and `libX11` under `with pkgs.xorg;` to `pkgs.libx11`; it is withheld, with help, when the new name is shadowed by a lexical binding, when an interpolated `with` namespace segment would be copied, when the innermost `with` is not the package set but an outer one is, and when `xorg` is a binding of its own (an argument or `let`). A `with` or argument left unused is for `redundant-with` and `unused-formal`."
     }
 
     fn severity(&self) -> Severity {
