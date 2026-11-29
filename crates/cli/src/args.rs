@@ -6,7 +6,6 @@ pub enum Command {
         Fix,
         Explain,
         List,
-        Import,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,8 +35,6 @@ pub struct Args {
     pub disabled: Vec<String>,
     pub enabled: Vec<String>,
     pub schema: Option<PathBuf>,
-    pub generators: Option<String>,
-    pub split: bool,
     pub dry_run: bool,
     pub help: bool,
     pub version: bool,
@@ -52,8 +49,6 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
     let mut disabled = Vec::new();
     let mut enabled = Vec::new();
     let mut schema = None;
-    let mut generators = None;
-    let mut split = false;
     let mut dry_run = false;
     let mut help = false;
     let mut version = false;
@@ -94,8 +89,6 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
                     let value = next_value(args, &mut i, "--schema")?;
                     schema = Some(PathBuf::from(value));
                 }
-                "--generators" => generators = Some(next_value(args, &mut i, "--generators")?),
-                "--split" => split = true,
                 "--dry-run" => dry_run = true,
                 other => return Err(format!("unknown flag '{other}'")),
             }
@@ -119,8 +112,6 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
         disabled,
         enabled,
         schema,
-        generators,
-        split,
         dry_run,
         help,
         version,
@@ -141,7 +132,6 @@ fn parse_command(word: &str) -> Result<Command, String> {
         "fix" => Ok(Command::Fix),
         "explain" => Ok(Command::Explain),
         "list" => Ok(Command::List),
-        "import" => Ok(Command::Import),
         other => Err(format!("unknown command '{other}'")),
     }
 }
@@ -158,13 +148,6 @@ COMMANDS:
     fix       Lint and apply automatic fixes
     explain   Explain a lint rule by code
     list      List all lint rules
-    import    Inline every file a module reads as the generator data that
-              prints it: the path at the option becomes the finix generator
-              call and the source file is deleted. `--split` writes each tree
-              to its own `<file>.nix` beside the source and imports it there
-              instead, which also lets several modules share one file. Used
-              by finix's `nix run .#lint` (css, glsl, javascript, lisp, lua,
-              luau, markdown, patch, python, shell, ts, vbs)
 
 OPTIONS:
     -h, --help            Print this help
@@ -175,10 +158,6 @@ OPTIONS:
     --disable CODE        Skip a rule by code (repeatable)
     --enable CODE         Enable an opt-in rule (repeatable; --disable wins)
     --schema FILE         options.json path, enabling the unknown-option rule
-    --dry-run             (fix, import) show what would change without writing
-    --generators EXPR     (import) Nix expression for the finix generators
-                          (default: the current flake's nix-generators lib)
-    --split               (import) write each tree to `<file>.nix` beside the
-                          source and import it, instead of inlining it
+    --dry-run             (fix) show what would change without writing
 "
 }

@@ -63,7 +63,7 @@ pub fn run(options: &Options) -> Result<Report, String> {
     } else {
         options.paths.clone()
     };
-    let (files, _) = walk::collect_files(&paths, None, false)?;
+    let files = walk::collect_nix_files(&paths)?;
     let mut scanned_roots: Vec<PathBuf> = Vec::new();
     for path in &paths {
         let root = if path.is_dir() {
@@ -468,7 +468,7 @@ pub fn run(options: &Options) -> Result<Report, String> {
             }
         }
         for (_, original, text) in &rewritten {
-            print!("{}", crate::render::diff(original, text, false));
+            print!("{}", diff(original, text));
         }
         return Ok(report);
     }
@@ -1481,4 +1481,33 @@ fn last_error(stderr: &str) -> String {
         .or_else(|| stderr.lines().map(str::trim).rfind(|line| !line.is_empty()))
         .unwrap_or("nix could not evaluate it")
         .to_owned()
+}
+
+fn diff(before: &str, after: &str) -> String {
+    let a: Vec<&str> = before.split('\n').collect();
+    let b: Vec<&str> = after.split('\n').collect();
+
+    let mut start = 0usize;
+    while start < a.len() && start < b.len() && a[start] == b[start] {
+        start += 1;
+    }
+    let mut a_end = a.len();
+    let mut b_end = b.len();
+    while a_end > start && b_end > start && a[a_end - 1] == b[b_end - 1] {
+        a_end -= 1;
+        b_end -= 1;
+    }
+
+    let mut out = String::new();
+    for line in &a[start..a_end] {
+        out.push('-');
+        out.push_str(line);
+        out.push('\n');
+    }
+    for line in &b[start..b_end] {
+        out.push('+');
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
 }

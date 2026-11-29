@@ -40,6 +40,10 @@
             system = builtins.head systems;
           }
         );
+      cargoLock = {
+        lockFile = ./Cargo.lock;
+        outputHashes."tree-sitter-vbscript-0.0.1" = "sha256-P1kpdbUropKYs9Bi1FPt+SQTetzzR5HvskmBkRVqMg8=";
+      };
     in
     {
       packages = forAll (
@@ -50,26 +54,30 @@
               pkgs.pkgsStatic.rustPlatform
             else
               pkgs.rustPlatform;
+          mkBin =
+            pname: pkgName:
+            rustPlatform.buildRustPackage (
+              {
+                inherit pname cargoLock;
+                version = "0.1.0";
+                src = ./.;
+                cargoBuildFlags = [
+                  "-p"
+                  pkgName
+                ];
+                cargoTestFlags = [
+                  "--package"
+                  pkgName
+                ];
+              }
+              // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+                stripAllList = [ "bin" ];
+              }
+            );
         in
         {
-          default = rustPlatform.buildRustPackage (
-            {
-              pname = "strictix";
-              version = "0.1.0";
-              src = ./.;
-              cargoTestFlags = [
-                "--package"
-                "strictix-cli"
-              ];
-              cargoLock = {
-                lockFile = ./Cargo.lock;
-                outputHashes."tree-sitter-vbscript-0.0.1" = "sha256-P1kpdbUropKYs9Bi1FPt+SQTetzzR5HvskmBkRVqMg8=";
-              };
-            }
-            // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-              stripAllList = [ "bin" ];
-            }
-          );
+          default = mkBin "strictix" "strictix-cli";
+          strictix-import = mkBin "strictix-import" "strictix-import-cli";
         }
       );
 
@@ -102,9 +110,11 @@
         pkgs:
         let
           pkg = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+          importPkg = self.packages.${pkgs.stdenv.hostPlatform.system}.strictix-import;
         in
         {
           build = pkg;
+          build-import = importPkg;
 
           nixpkgs-renames = pkgs.runCommand "strictix-nixpkgs-renames" { } ''
             if ! diff -u ${./. + "/${renamesData}"} ${renames pkgs}; then
@@ -119,6 +129,7 @@
               {
                 nativeBuildInputs = [
                   pkg
+                  importPkg
                   iets.packages.${pkgs.stdenv.hostPlatform.system}.default
                   pkgs.nix
                 ];
@@ -153,7 +164,7 @@
                   printf '}\n'
                 } > module/mod.nix
 
-                strictix import --generators "($generators)" module | tee report
+                strictix-import --generators "($generators)" module | tee report
                 if grep -q '^kept' report; then
                   echo "a sample was left as a file; every language has a generator"
                   exit 1
@@ -191,7 +202,7 @@
                   printf '  inherit helper;\n}\n'
                 } > letmodule/mod.nix
 
-                strictix import --generators "($generators)" letmodule
+                strictix-import --generators "($generators)" letmodule
                 strictix check letmodule
 
                 letcheck="
@@ -216,7 +227,7 @@
                 printf 'pkgs: {\n  shared = builtins.readFile ./shared.lua;\n}\n' > splitmodule/b.nix
                 printf '{ ... }: {\n  ok = builtins.readFile ./ok.lua;\n}\n' > splitmodule/c.nix
 
-                strictix import --split --generators "($generators)" splitmodule | tee split-report
+                strictix-import --split --generators "($generators)" splitmodule | tee split-report
                 test -f splitmodule/shared.lua
                 test ! -f splitmodule/shared.lua.nix
                 test ! -f splitmodule/ok.lua
@@ -243,42 +254,52 @@
           self-contained =
             let
               closure = pkgs.closureInfo { rootPaths = [ pkg ]; };
+              importClosure = pkgs.closureInfo { rootPaths = [ importPkg ]; };
             in
             pkgs.runCommand "strictix-self-contained"
               {
                 nativeBuildInputs = [ pkgs.binutils ];
               }
               ''
-                bin=${pkg}/bin/strictix
-                test -x "$bin"
-                if readelf -lW "$bin" | awk '$1 == "INTERP" { found = 1 } END { exit !found }'; then
-                  echo "strictix has a PT_INTERP dynamic loader segment"
-                  exit 1
-                fi
-                ${pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isx86_64 ''
-                  if ! readelf -dW "$bin" | awk '$2 == "(RELR)" { found = 1 } END { exit !found }'; then
-                    echo "strictix does not pack its relative relocations"
+                check_bin() {
+                  local name=$1
+                  local root=$2
+                  local closure_paths=$3
+                  local bin="$root/bin/$name"
+                  test -x "$bin"
+                  if readelf -lW "$bin" | awk '$1 == "INTERP" { found = 1 } END { exit !found }'; then
+                    echo "$name has a PT_INTERP dynamic loader segment"
                     exit 1
                   fi
-                ''}
-                needed=$(readelf -dW "$bin" 2>/dev/null | awk '$2 == "(NEEDED)" { print }')
-                if [ -n "$needed" ]; then
-                  echo "strictix has dynamic NEEDED libraries:"
-                  echo "$needed"
-                  exit 1
-                fi
-                count=$(wc -l < ${closure}/store-paths)
-                if [ "$count" -ne 1 ]; then
-                  echo "expected runtime closure of 1 store path, got $count:"
-                  cat ${closure}/store-paths
-                  exit 1
-                fi
-                if ! grep -Fxq "${pkg}" ${closure}/store-paths; then
-                  echo "unexpected store path in runtime closure:"
-                  cat ${closure}/store-paths
-                  exit 1
-                fi
-                test -n "$(env -i "$bin" list)"
+                  ${pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isx86_64 ''
+                    if ! readelf -dW "$bin" | awk '$2 == "(RELR)" { found = 1 } END { exit !found }'; then
+                      echo "$name does not pack its relative relocations"
+                      exit 1
+                    fi
+                  ''}
+                  needed=$(readelf -dW "$bin" 2>/dev/null | awk '$2 == "(NEEDED)" { print }')
+                  if [ -n "$needed" ]; then
+                    echo "$name has dynamic NEEDED libraries:"
+                    echo "$needed"
+                    exit 1
+                  fi
+                  count=$(wc -l < "$closure_paths")
+                  if [ "$count" -ne 1 ]; then
+                    echo "$name: expected runtime closure of 1 store path, got $count:"
+                    cat "$closure_paths"
+                    exit 1
+                  fi
+                  if ! grep -Fxq "$root" "$closure_paths"; then
+                    echo "$name: unexpected store path in runtime closure:"
+                    cat "$closure_paths"
+                    exit 1
+                  fi
+                }
+
+                check_bin strictix "${pkg}" "${closure}/store-paths"
+                check_bin strictix-import "${importPkg}" "${importClosure}/store-paths"
+                test -n "$(env -i "${pkg}/bin/strictix" list)"
+                test -n "$(env -i "${importPkg}/bin/strictix-import" --help)"
                 touch "$out"
               '';
         }

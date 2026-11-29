@@ -1,0 +1,18 @@
+[package]
+name = "strictix-import-cli"
+description = "strictix-import command-line interface"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "strictix-import"
+path = "src/main.rs"
+
+[dependencies]
+strictix-core = { path = "../core" }
+strictix-syntax = { path = "../syntax" }
+strictix-import = { path = "../import" }
+
+[target.'cfg(target_env = "musl")'.dependencies]
+mimalloc = { version = "0.1", default-features = false, features = ["no_thp"] }

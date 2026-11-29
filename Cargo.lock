@@ -194,7 +194,6 @@ version = "0.1.0"
 dependencies = [
  "mimalloc",
  "strictix-core",
- "strictix-import",
  "strictix-lints",
  "strictix-syntax",
 ]
@@ -222,6 +221,16 @@ dependencies = [
  "tree-sitter-python",
  "tree-sitter-typescript",
  "tree-sitter-vbscript",
+]
+
+[[package]]
+name = "strictix-import-cli"
+version = "0.1.0"
+dependencies = [
+ "mimalloc",
+ "strictix-core",
+ "strictix-import",
+ "strictix-syntax",
 ]
 
 [[package]]
