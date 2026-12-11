@@ -622,6 +622,18 @@ impl<'a> Parser<'a> {
                 }
                 K::Assign | K::Semicolon | K::KwInherit if depth == 1 => return true,
                 K::Comma | K::Ellipsis if depth == 1 => return false,
+                K::Question if depth == 1 => {
+                    let mut before = self.tokens[self.pos..i]
+                        .iter()
+                        .rev()
+                        .filter(|t| !t.kind.is_trivia())
+                        .map(|t| t.kind);
+                    if before.next() == Some(K::Ident)
+                        && matches!(before.next(), Some(K::LBrace | K::Comma))
+                    {
+                        return false;
+                    }
+                }
                 _ => {}
             }
             i += 1;

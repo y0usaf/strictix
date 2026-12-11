@@ -774,7 +774,7 @@ fn generated(model: &SemanticModel, body: &TextBody<'_>, format: Format) -> Opti
     let line = &source[source[..start].rfind('\n').map_or(0, |i| i + 1)..start];
     let indent = &line[..line.len() - line.trim_start().len()];
     let generated = match format {
-        Format::Ini if model.is_bound("lib", body.range.start()) => {
+        Format::Ini if model.resolve_lexical("lib", body.range.start()).is_some() => {
             config_text_generator::ini(&body.body, &body.interps, indent)?
         }
         Format::Ini => return None,

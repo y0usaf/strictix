@@ -408,7 +408,7 @@ impl Rule for ManualOptional {
             else {
                 return;
             };
-            if !model.is_bound("lib", node.content_range().start()) {
+            if model.resolve_lexical("lib", node.content_range().start()).is_none() {
                 return;
             }
             if let Expr::Ident(t) = unwrap_paren(cond) {
@@ -653,7 +653,7 @@ impl Rule for ManualGenAttrs {
             let Some((param, value)) = gen_attrs_entry(model, func) else {
                 return;
             };
-            if !model.is_bound("lib", node.content_range().start()) {
+            if model.resolve_lexical("lib", node.content_range().start()).is_none() {
                 return;
             }
             let mut replacement = format!(
@@ -770,7 +770,7 @@ impl Rule for ManualFileContents {
             let Some(file) = one_arg_call(model, read.syntax(), "readFile") else {
                 return;
             };
-            if !model.is_bound("lib", node.content_range().start()) {
+            if model.resolve_lexical("lib", node.content_range().start()).is_none() {
                 return;
             }
             let mut replacement = format!("lib.fileContents {}", argument_text(file, source));

@@ -435,7 +435,6 @@ impl Rule for UnusedFormal {
                 continue;
             }
             let range = binding.name.range();
-            let fix = Fix::new("rename to _-prefixed").edit(range, format!("_{name}"));
             diags.push(
                 Diagnostic::new(
                     self.code(),
@@ -443,7 +442,7 @@ impl Rule for UnusedFormal {
                     format!("parameter '{name}' is never used"),
                     range,
                 )
-                .with_fix(fix),
+                .with_help("renaming or removing a formal changes which arguments the function accepts; remove it here and from every caller"),
             );
         }
     }

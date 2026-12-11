@@ -291,7 +291,7 @@ fn select_pass_edits(diags: &[Diagnostic]) -> Vec<TextEdit> {
     };
 
     let touches = |a: &TextEdit, b: &TextEdit| -> bool {
-        a.range.end() == b.range.start() || b.range.end() == a.range.start()
+        a.range.start() <= b.range.end() && b.range.start() <= a.range.end()
     };
 
     let mut selected: Vec<TextEdit> = Vec::new();

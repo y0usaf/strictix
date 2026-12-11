@@ -664,7 +664,7 @@ impl HandWrittenLuaData {
         let mut findings = Vec::new();
         assignment_runs(&parser, source, &mut findings);
         setup_tables(&parser, source, &mut findings);
-        let lib = model.is_bound("lib", lua.start);
+        let lib = model.resolve_lexical("lib", lua.start).is_some();
         for finding in findings {
             let range = lua.source_range(finding.start, finding.end);
             let text = &source[range.start() as usize..range.end() as usize];

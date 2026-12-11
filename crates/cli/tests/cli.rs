@@ -609,3 +609,60 @@ fn unformatted_file_in_fix_mode_handles_utf8_and_preserves_diags_on_formatter_er
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+fn fix_text(name: &str, text: &str) -> (String, String) {
+    let dir = temp_tree(name, &[("t.nix", text)]);
+    let out = run_in(&dir, &["fix", "t.nix"]);
+    let report = format!("{}{}", stdout(&out), String::from_utf8_lossy(&out.stderr));
+    let fixed = std::fs::read_to_string(dir.join("t.nix")).expect("read");
+    std::fs::remove_dir_all(dir).unwrap();
+    (fixed, report)
+}
+
+#[test]
+fn fix_leaves_an_unused_formal_of_a_closed_pattern_named_as_callers_pass_it() {
+    let text = "({ a }: true) { a = 0; }\n";
+    let (fixed, report) = fix_text("unused-formal", text);
+    assert!(report.contains("unused-formal"), "{report}");
+    assert_eq!(fixed, text, "{report}");
+}
+
+#[test]
+fn fix_writes_lib_only_where_lib_is_bound_lexically() {
+    let text = "let c = true; in with { a = 1; }; if c then [ 0 ] else [ ]\n";
+    let (fixed, report) = fix_text("with-lib", text);
+    assert!(!fixed.contains("lib."), "{fixed}\n{report}");
+    let (fixed, report) = fix_text("let-lib", "{ lib }: c: if c then [ 0 ] else [ ]\n");
+    assert_eq!(fixed, "{ lib }: c: lib.optional c 0\n", "{report}");
+}
+
+#[test]
+fn check_parses_let_with_and_assert_as_formal_defaults() {
+    let dir = temp_tree(
+        "formal-defaults",
+        &[(
+            "t.nix",
+            "{ a ? let b = 1; in b, c ? with { }; 1, d ? assert true; 1 }: a + c + d\n",
+        )],
+    );
+    let out = run_in(&dir, &["check", "t.nix"]);
+    let report = stdout(&out);
+    assert!(!report.contains("syntax-error"), "{report}");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_quoted_name_in_rec_or_let_binds_what_refers_to_it() {
+    let text = "rec { \"a\" = 0; b = a; }\n";
+    let (fixed, report) = fix_text("quoted-rec", text);
+    assert_eq!(fixed, text, "{report}");
+    assert!(!report.contains("undefined-variable"), "{report}");
+    let (_, report) = fix_text("quoted-let", "let \"a\" = 0; in a\n");
+    assert!(!report.contains("undefined-variable"), "{report}");
+}
+
+#[test]
+fn fix_defers_an_edit_that_partly_overlaps_another_instead_of_dropping_every_fix() {
+    let (fixed, report) = fix_text("partial-overlap", "let a = 1; in let in a\n");
+    assert!(!report.contains("Overlap"), "{report}");
+    assert_eq!(fixed, "1\n", "{report}");
+}

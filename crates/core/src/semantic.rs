@@ -448,10 +448,25 @@ impl<'a> Builder<'a> {
         slot.visible_from.push(visible_from);
     }
 
-        fn binding_name(binding: &strictix_syntax::Binding<'a>) -> Option<&'a SyntaxToken> {
+        fn binding_name(&self, binding: &strictix_syntax::Binding<'a>) -> Option<&'a SyntaxToken> {
         match binding.attrpath()?.elements().next()? {
             AttrName::Ident(token) => Some(token),
-            AttrName::Str(_) | AttrName::Interp(_) => None,
+            AttrName::Str(string) => {
+                let mut parts = string.parts();
+                let Some(StringPart::Content(token)) = parts.next() else {
+                    return None;
+                };
+                if parts.next().is_some() {
+                    return None;
+                }
+                let text = token.text(self.source);
+                let mut chars = text.chars();
+                let head = chars.next()?;
+                let ident = (head.is_ascii_alphabetic() || head == '_')
+                    && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '\'' | '-'));
+                ident.then_some(token)
+            }
+            AttrName::Interp(_) => None,
         }
     }
 
@@ -490,7 +505,7 @@ impl<'a> Builder<'a> {
                     for item in bindings.items() {
                         match item {
                             AttrItem::Binding(binding) => {
-                                if let Some(name) = Self::binding_name(&binding) {
+                                if let Some(name) = self.binding_name(&binding) {
                                     self.register(
                                         name,
                                         BindingKind::LetBinding,
@@ -611,7 +626,7 @@ impl<'a> Builder<'a> {
                     for item in attrset.items() {
                         match item {
                             AttrItem::Binding(binding) => {
-                                if let Some(name) = Self::binding_name(&binding) {
+                                if let Some(name) = self.binding_name(&binding) {
                                     self.register(
                                         name,
                                         BindingKind::RecAttr,
