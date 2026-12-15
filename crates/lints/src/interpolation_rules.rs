@@ -100,25 +100,14 @@ fn attrset_may_coerce(set: AttrsetExpr<'_>, source: &str) -> bool {
     false
 }
 
-pub struct CoercedInterpolation;
 
-impl Rule for CoercedInterpolation {
-    fn code(&self) -> &'static str {
-        "coerced-interpolation"
-    }
-
-    fn name(&self) -> &'static str {
-        "Uncoercible interpolation"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags string interpolation of a literal int, float, boolean, null, list, or attrset — Nix interpolation only coerces strings and paths, so these always fail with 'cannot coerce ... to a string', and lazily, so the error hides until the string is forced."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct CoercedInterpolation;
+    code = "coerced-interpolation";
+    name = "Uncoercible interpolation";
+    description = "Flags string interpolation of a literal int, float, boolean, null, list, or attrset — Nix interpolation only coerces strings and paths, so these always fail with 'cannot coerce ... to a string', and lazily, so the error hides until the string is forced.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for_each_string_interp(model.root(), |interp, _indented| {
@@ -217,25 +206,14 @@ impl Rule for CoercedInterpolation {
     }
 }
 
-pub struct RedundantInterpolation;
 
-impl Rule for RedundantInterpolation {
-    fn code(&self) -> &'static str {
-        "redundant-interpolation"
-    }
-
-    fn name(&self) -> &'static str {
-        "Redundant interpolation"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `${\"...\"}` — interpolating a plain string literal wraps a string in itself; splice the content directly."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct RedundantInterpolation;
+    code = "redundant-interpolation";
+    name = "Redundant interpolation";
+    description = "Flags `${\"...\"}` — interpolating a plain string literal wraps a string in itself; splice the content directly.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for_each_string_interp(model.root(), |interp, indented| {
@@ -273,25 +251,14 @@ impl Rule for RedundantInterpolation {
     }
 }
 
-pub struct RedundantQuotedAttr;
 
-impl Rule for RedundantQuotedAttr {
-    fn code(&self) -> &'static str {
-        "redundant-quoted-attr"
-    }
-
-    fn name(&self) -> &'static str {
-        "Redundant quoted attribute name"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags an attribute name written as `\"${...}\"`: when the interpolated value is a string, `${...}` names the same attribute without the quotes. No automatic fix, because the quoted form also coerces sets with `__toString` or `outPath`, which `${...}` rejects."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct RedundantQuotedAttr;
+    code = "redundant-quoted-attr";
+    name = "Redundant quoted attribute name";
+    description = "Flags an attribute name written as `\"${...}\"`: when the interpolated value is a string, `${...}` names the same attribute without the quotes. No automatic fix, because the quoted form also coerces sets with `__toString` or `outPath`, which `${...}` rejects.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for node in model.root().descendants() {
             if node.kind() != SyntaxKind::Attrpath {

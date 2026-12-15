@@ -6,25 +6,14 @@ use strictix_core::{
 };
 use strictix_syntax::{AssertExpr, AstNode, Expr, IfExpr, SyntaxKind as K, TextRange};
 
-pub struct NonBooleanCondition;
 
-impl Rule for NonBooleanCondition {
-    fn code(&self) -> &'static str {
-        "non-boolean-condition"
-    }
-
-    fn name(&self) -> &'static str {
-        "Non-boolean condition"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags if and assert conditions that are statically non-boolean, including the global null value. Shadowed names remain unknown."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct NonBooleanCondition;
+    code = "non-boolean-condition";
+    name = "Non-boolean condition";
+    description = "Flags if and assert conditions that are statically non-boolean, including the global null value. Shadowed names remain unknown.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for node in model.root().descendants() {
             let condition = match node.kind() {

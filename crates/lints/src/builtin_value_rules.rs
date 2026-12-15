@@ -10,25 +10,16 @@ use strictix_syntax::{
     ApplyExpr, AstNode, AttrItem, AttrName, Expr, StringExpr, StringPart, SyntaxKind, TextRange,
 };
 
-pub struct InvalidListToAttrsEntry;
-pub struct ReplaceStringsLengthMismatch;
 use crate::lib_helpers::unparen;
 
-pub struct InvalidBuiltinRange;
 
-impl Rule for InvalidListToAttrsEntry {
-    fn code(&self) -> &'static str {
-        "invalid-list-to-attrs-entry"
-    }
-    fn name(&self) -> &'static str {
-        "Invalid listToAttrs entry"
-    }
-    fn description(&self) -> &'static str {
-        "Flags literal listToAttrs entries missing required fields or having invalid types."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
+lint_rule! {
+    pub struct InvalidListToAttrsEntry;
+    code = "invalid-list-to-attrs-entry";
+    name = "Invalid listToAttrs entry";
+    description = "Flags literal listToAttrs entries missing required fields or having invalid types.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for node in model.root().descendants() {
             let Some(("listToAttrs", args)) =
@@ -108,19 +99,13 @@ impl Rule for InvalidListToAttrsEntry {
     }
 }
 
-impl Rule for ReplaceStringsLengthMismatch {
-    fn code(&self) -> &'static str {
-        "replace-strings-length-mismatch"
-    }
-    fn name(&self) -> &'static str {
-        "replaceStrings length mismatch"
-    }
-    fn description(&self) -> &'static str {
-        "Flags fully applied replaceStrings calls whose literal lists have different lengths."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
+lint_rule! {
+    pub struct ReplaceStringsLengthMismatch;
+    code = "replace-strings-length-mismatch";
+    name = "replaceStrings length mismatch";
+    description = "Flags fully applied replaceStrings calls whose literal lists have different lengths.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for node in model.root().descendants() {
             let Some(("replaceStrings", args)) =
@@ -147,19 +132,13 @@ impl Rule for ReplaceStringsLengthMismatch {
     }
 }
 
-impl Rule for InvalidBuiltinRange {
-    fn code(&self) -> &'static str {
-        "invalid-builtin-range"
-    }
-    fn name(&self) -> &'static str {
-        "Invalid builtin range"
-    }
-    fn description(&self) -> &'static str {
-        "Flags negative literal genList lengths and substring start positions."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
+lint_rule! {
+    pub struct InvalidBuiltinRange;
+    code = "invalid-builtin-range";
+    name = "Invalid builtin range";
+    description = "Flags negative literal genList lengths and substring start positions.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for node in model.root().descendants() {
             let Some((name, args)) =

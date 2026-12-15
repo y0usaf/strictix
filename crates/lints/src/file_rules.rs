@@ -60,25 +60,14 @@ fn lambda_complexity(lambda: LambdaExpr<'_>) -> usize {
     decisions + 1
 }
 
-pub struct CyclomaticComplexity;
 
-impl Rule for CyclomaticComplexity {
-    fn code(&self) -> &'static str {
-        "cyclomatic-complexity"
-    }
-
-    fn name(&self) -> &'static str {
-        "Cyclomatic complexity"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags lambdas with more than 5 independent decision paths. Each if, assert, boolean short-circuit, attribute test, and `or` fallback adds one path. Nested lambdas are measured separately."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct CyclomaticComplexity;
+    code = "cyclomatic-complexity";
+    name = "Cyclomatic complexity";
+    description = "Flags lambdas with more than 5 independent decision paths. Each if, assert, boolean short-circuit, attribute test, and `or` fallback adds one path. Nested lambdas are measured separately.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for node in model.root().descendants() {
             let Some(lambda) = LambdaExpr::cast(node) else {
@@ -99,25 +88,14 @@ impl Rule for CyclomaticComplexity {
     }
 }
 
-pub struct UnusedLetBinding;
 
-impl Rule for UnusedLetBinding {
-    fn code(&self) -> &'static str {
-        "unused-let-binding"
-    }
-
-    fn name(&self) -> &'static str {
-        "Unused let binding"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags let bindings that are never referenced. Dead bindings are misleading and can be removed."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct UnusedLetBinding;
+    code = "unused-let-binding";
+    name = "Unused let binding";
+    description = "Flags let bindings that are never referenced. Dead bindings are misleading and can be removed.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let mut used_in_scope: HashSet<(ScopeId, &str)> = HashSet::new();
@@ -196,25 +174,14 @@ fn overlay_param_ranges(root: &SyntaxNode) -> HashSet<u32> {
     skip
 }
 
-pub struct UnusedLambdaParam;
 
-impl Rule for UnusedLambdaParam {
-    fn code(&self) -> &'static str {
-        "unused-lambda-param"
-    }
-
-    fn name(&self) -> &'static str {
-        "Unused lambda parameter"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags bare lambda parameters that are never used in the body. An unused parameter is usually a mistake; a leading underscore name opts out."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct UnusedLambdaParam;
+    code = "unused-lambda-param";
+    name = "Unused lambda parameter";
+    description = "Flags bare lambda parameters that are never used in the body. An unused parameter is usually a mistake; a leading underscore name opts out.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let overlay_params = overlay_param_ranges(model.root());
         for binding in model.bindings() {
@@ -250,24 +217,15 @@ impl Rule for UnusedLambdaParam {
     }
 }
 
-pub struct UnusedFormal;
 
-pub struct UnusedInherit;
 
-impl Rule for UnusedInherit {
-    fn code(&self) -> &'static str {
-        "unused-inherit"
-    }
-    fn name(&self) -> &'static str {
-        "Unused inherit"
-    }
-    fn description(&self) -> &'static str {
-        "Flags inherited names in rec attrsets and let bindings that are never used in that scope."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct UnusedInherit;
+    code = "unused-inherit";
+    name = "Unused inherit";
+    description = "Flags inherited names in rec attrsets and let bindings that are never used in that scope.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for node in model.root().descendants() {
             match node.kind() {
@@ -359,22 +317,14 @@ fn check_inherit_scope<'a>(
     }
 }
 
-pub struct ShadowedFormal;
 
-impl Rule for ShadowedFormal {
-    fn code(&self) -> &'static str {
-        "shadowed-formal"
-    }
-    fn name(&self) -> &'static str {
-        "Shadowed formal parameter"
-    }
-    fn description(&self) -> &'static str {
-        "Flags a formal parameter whose name shadows an outer binding. A generator syntax tree (the argument of a `generators.<language>.render` call) is exempt: its nested block lambdas bind the names each block of the generated code declares, so an inner block's local shadows an outer one exactly where the code's own scoping does."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct ShadowedFormal;
+    code = "shadowed-formal";
+    name = "Shadowed formal parameter";
+    description = "Flags a formal parameter whose name shadows an outer binding. A generator syntax tree (the argument of a `generators.<language>.render` call) is exempt: its nested block lambdas bind the names each block of the generated code declares, so an inner block's local shadows an outer one exactly where the code's own scoping does.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let trees = crate::suggested_rules::tree_ranges(model);
         for binding in model.bindings() {
@@ -398,23 +348,13 @@ impl Rule for ShadowedFormal {
     }
 }
 
-impl Rule for UnusedFormal {
-    fn code(&self) -> &'static str {
-        "unused-formal"
-    }
-
-    fn name(&self) -> &'static str {
-        "Unused formal parameter"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags formal parameters that are never used when the formals have no ellipsis. An ellipsis signals an open argument set, so unused names there are tolerated."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct UnusedFormal;
+    code = "unused-formal";
+    name = "Unused formal parameter";
+    description = "Flags formal parameters that are never used when the formals have no ellipsis. An ellipsis signals an open argument set, so unused names there are tolerated.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for binding in model.bindings() {
             if binding.kind != BindingKind::LambdaParam {
@@ -448,25 +388,14 @@ impl Rule for UnusedFormal {
     }
 }
 
-pub struct ShadowedBinding;
 
-impl Rule for ShadowedBinding {
-    fn code(&self) -> &'static str {
-        "shadowed-binding"
-    }
-
-    fn name(&self) -> &'static str {
-        "Shadowed binding"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a binding whose name is already bound and visible at its own position. Shadowing hides the outer binding from every use after this point, which is usually unintended."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct ShadowedBinding;
+    code = "shadowed-binding";
+    name = "Shadowed binding";
+    description = "Flags a binding whose name is already bound and visible at its own position. Shadowing hides the outer binding from every use after this point, which is usually unintended.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for binding in model.bindings() {
             if binding.kind == BindingKind::InheritName
@@ -499,22 +428,14 @@ impl Rule for ShadowedBinding {
     }
 }
 
-pub struct UnnecessaryOr;
 
-impl Rule for UnnecessaryOr {
-    fn code(&self) -> &'static str {
-        "unnecessary-or"
-    }
-    fn name(&self) -> &'static str {
-        "Unnecessary attribute default"
-    }
-    fn description(&self) -> &'static str {
-        "Flags an attribute default whose literal attrset base contains the selected key, so the default can never be used."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct UnnecessaryOr;
+    code = "unnecessary-or";
+    name = "Unnecessary attribute default";
+    description = "Flags an attribute default whose literal attrset base contains the selected key, so the default can never be used.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for node in model.root().descendants() {
@@ -567,25 +488,14 @@ impl Rule for UnnecessaryOr {
     }
 }
 
-pub struct RedundantWith;
 
-impl Rule for RedundantWith {
-    fn code(&self) -> &'static str {
-        "redundant-with"
-    }
-
-    fn name(&self) -> &'static str {
-        "Redundant with"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a with scope whose body references all resolve lexically — the with is never consulted and can be removed. Bodies with no references at all are left alone."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct RedundantWith;
+    code = "redundant-with";
+    name = "Redundant with";
+    description = "Flags a with scope whose body references all resolve lexically — the with is never consulted and can be removed. Bodies with no references at all are left alone.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for site in model.with_sites() {
             let mut has_any = false;
@@ -638,25 +548,14 @@ impl Rule for RedundantWith {
     }
 }
 
-pub struct SelfReferentialLet;
 
-impl Rule for SelfReferentialLet {
-    fn code(&self) -> &'static str {
-        "self-referential-let"
-    }
-
-    fn name(&self) -> &'static str {
-        "Self-referential let binding"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a let binding whose value forces its own name — `let x = x;` or `let x = x + 1;`. Evaluation of the value immediately re-enters the binding, so forcing it never terminates. References behind lazy barriers (lambda bodies, list items, attrset values) are fine: `let f = n: f (n - 1);` recurses safely."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct SelfReferentialLet;
+    code = "self-referential-let";
+    name = "Self-referential let binding";
+    description = "Flags a let binding whose value forces its own name — `let x = x;` or `let x = x + 1;`. Evaluation of the value immediately re-enters the binding, so forcing it never terminates. References behind lazy barriers (lambda bodies, list items, attrset values) are fine: `let f = n: f (n - 1);` recurses safely.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for binding in model.bindings() {
@@ -773,25 +672,14 @@ fn eager_contains(expr: strictix_syntax::Expr<'_>, range: TextRange) -> bool {
     }
 }
 
-pub struct CircularLet;
 
-impl Rule for CircularLet {
-    fn code(&self) -> &'static str {
-        "circular-let"
-    }
-
-    fn name(&self) -> &'static str {
-        "Circular let bindings"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags sibling bindings whose values reference each other eagerly (`let a = b; b = a;`): forcing any of them is guaranteed infinite recursion. Lazy positions (attrset values, list items, lambda bodies) are ordinary recursion and never flagged."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct CircularLet;
+    code = "circular-let";
+    name = "Circular let bindings";
+    description = "Flags sibling bindings whose values reference each other eagerly (`let a = b; b = a;`): forcing any of them is guaranteed infinite recursion. Lazy positions (attrset values, list items, lambda bodies) are ordinary recursion and never flagged.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let bindings = model.bindings();
@@ -930,25 +818,14 @@ fn cycle_dfs(
     color[node] = Color::Black;
 }
 
-pub struct ReboundConstant;
 
-impl Rule for ReboundConstant {
-    fn code(&self) -> &'static str {
-        "rebound-constant"
-    }
-
-    fn name(&self) -> &'static str {
-        "Rebound constant"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a binding named true, false, or null. Nix accepts `let true = false;` — the names are ordinary globals — but rebinding them makes every later use a lie."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct ReboundConstant;
+    code = "rebound-constant";
+    name = "Rebound constant";
+    description = "Flags a binding named true, false, or null. Nix accepts `let true = false;` — the names are ordinary globals — but rebinding them makes every later use a lie.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for binding in model.bindings() {
@@ -993,20 +870,13 @@ fn relative_import(model: &SemanticModel, range: TextRange) -> Option<std::path:
     }
 }
 
-pub struct MissingImport;
-impl Rule for MissingImport {
-    fn code(&self) -> &'static str {
-        "missing-import"
-    }
-    fn name(&self) -> &'static str {
-        "Missing import"
-    }
-    fn description(&self) -> &'static str {
-        "Flags relative imports whose target file does not exist."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
+lint_rule! {
+    pub struct MissingImport;
+    code = "missing-import";
+    name = "Missing import";
+    description = "Flags relative imports whose target file does not exist.";
+    severity = Severity::Error;
+    @
     fn check_file_project(
         &self,
         model: &SemanticModel,
@@ -1037,20 +907,13 @@ impl Rule for MissingImport {
     }
 }
 
-pub struct ImportCycle;
-impl Rule for ImportCycle {
-    fn code(&self) -> &'static str {
-        "import-cycle"
-    }
-    fn name(&self) -> &'static str {
-        "Import cycle"
-    }
-    fn description(&self) -> &'static str {
-        "Flags relative imports that participate in a project import cycle."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
+lint_rule! {
+    pub struct ImportCycle;
+    code = "import-cycle";
+    name = "Import cycle";
+    description = "Flags relative imports that participate in a project import cycle.";
+    severity = Severity::Error;
+    @
     fn check_file_project(
         &self,
         model: &SemanticModel,

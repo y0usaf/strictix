@@ -11,33 +11,16 @@ use strictix_syntax::{
 use crate::lib_helpers::static_path;
 use crate::schema::unwrap_parens;
 
-pub struct ShallowMergeOverwrite;
 
-impl Rule for ShallowMergeOverwrite {
-    fn code(&self) -> &'static str {
-        "shallow-merge-overwrite"
-    }
-
-    fn name(&self) -> &'static str {
-        "Shallow merge overwrite"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags literal attrset merges where the right-hand side replaces an attrset and loses known nested attributes from the left-hand side."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(SyntaxKind::BinExpr)
-    }
-
+lint_rule! {
+    pub struct ShallowMergeOverwrite;
+    code = "shallow-merge-overwrite";
+    name = "Shallow merge overwrite";
+    description = "Flags literal attrset merges where the right-hand side replaces an attrset and loses known nested attributes from the left-hand side.";
+    severity = Severity::Warning;
+    node_kind = Some(SyntaxKind::BinExpr);
+    default_enabled = false;
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(bin) = BinExpr::cast(node) else {
             return;

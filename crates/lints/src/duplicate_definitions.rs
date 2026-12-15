@@ -403,29 +403,15 @@ fn overlapping(index: &Index<'_>, findings: &mut [Vec<(TextRange, String)>]) {
 }
 
 use crate::lib_helpers::normalized;
-pub struct DuplicateDefinitions;
 
-impl Rule for DuplicateDefinitions {
-    fn code(&self) -> &'static str {
-        CODE
-    }
-
-    fn name(&self) -> &'static str {
-        "Duplicate definitions"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags attrset subtrees with at least `min-leaves` (default 8) leaf bindings that are identical (every relative key path and whitespace-normalized value) in two or more files. Each group is reported once at every site, naming the others. When whole subtrees differ, two root attrsets (a module body, a `let` value, a list element; never one nested under a different key) that still share at least `min-leaves` identical key-path/value leaves are reported at the deepest pair holding all of them, with the count and a per-key breakdown. Keys are compared by full path, so a setting under a different section never matches. Files under a `lint.generated` prefix are left out, since a generator, not a person, repeats their records."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
+lint_rule! {
+    pub struct DuplicateDefinitions;
+    code = CODE;
+    name = "Duplicate definitions";
+    description = "Flags attrset subtrees with at least `min-leaves` (default 8) leaf bindings that are identical (every relative key path and whitespace-normalized value) in two or more files. Each group is reported once at every site, naming the others. When whole subtrees differ, two root attrsets (a module body, a `let` value, a list element; never one nested under a different key) that still share at least `min-leaves` identical key-path/value leaves are reported at the deepest pair holding all of them, with the count and a per-key breakdown. Keys are compared by full path, so a setting under a different section never matches. Files under a `lint.generated` prefix are left out, since a generator, not a person, repeats their records.";
+    severity = Severity::Warning;
+    default_enabled = false;
+    @
     fn check_file_project(
         &self,
         model: &SemanticModel,

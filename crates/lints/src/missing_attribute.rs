@@ -112,22 +112,14 @@ fn root_set<'a>(
     }
 }
 
-pub struct MissingAttribute;
 
-impl Rule for MissingAttribute {
-    fn code(&self) -> &'static str {
-        "missing-attribute"
-    }
-    fn name(&self) -> &'static str {
-        "Missing attribute"
-    }
-    fn description(&self) -> &'static str {
-        "Flags selections of attributes that are provably absent from a local literal attrset."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct MissingAttribute;
+    code = "missing-attribute";
+    name = "Missing attribute";
+    description = "Flags selections of attributes that are provably absent from a local literal attrset.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for node in model.root().descendants() {

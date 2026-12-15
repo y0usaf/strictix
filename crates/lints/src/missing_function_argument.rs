@@ -6,22 +6,14 @@ use strictix_core::{
 };
 use strictix_syntax::{ApplyExpr, AstNode, AttrItem, AttrName, AttrsetExpr, Expr, LambdaParam};
 
-pub struct MissingFunctionArgument;
 
-impl Rule for MissingFunctionArgument {
-    fn code(&self) -> &'static str {
-        "missing-function-argument"
-    }
-    fn name(&self) -> &'static str {
-        "Missing function argument"
-    }
-    fn description(&self) -> &'static str {
-        "Flags calls to a known formal-set function when a required attribute is missing from a literal argument."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct MissingFunctionArgument;
+    code = "missing-function-argument";
+    name = "Missing function argument";
+    description = "Flags calls to a known formal-set function when a required attribute is missing from a literal argument.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for node in model.root().descendants() {
             let Some(apply) = ApplyExpr::cast(node) else {

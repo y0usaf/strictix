@@ -175,29 +175,15 @@ fn index(project: &ProjectContext, config: &LintConfig) -> Findings {
 }
 
 use crate::lib_helpers::normalized;
-pub struct RepeatedLetValue;
 
-impl Rule for RepeatedLetValue {
-    fn code(&self) -> &'static str {
-        CODE
-    }
-
-    fn name(&self) -> &'static str {
-        "Repeated let value"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a value that `let` bindings compute in at least `min-modules` (default 4) files, compared by whitespace-normalized text whatever the binding's name: `runtimeDir = \"/run/user/${toString user.uid}\";` in four modules is one fact computed four times. Aliases (a name or attribute path such as `config.user.name`), literals, plain strings and `import ./x.nix` applied to any arguments (the file is the one definition each module reads) are not computations and are skipped. Every site is reported, naming the others; define the value once, as a read-only option or a module argument. Files under a `lint.generated` prefix are left out."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
+lint_rule! {
+    pub struct RepeatedLetValue;
+    code = CODE;
+    name = "Repeated let value";
+    description = "Flags a value that `let` bindings compute in at least `min-modules` (default 4) files, compared by whitespace-normalized text whatever the binding's name: `runtimeDir = \"/run/user/${toString user.uid}\";` in four modules is one fact computed four times. Aliases (a name or attribute path such as `config.user.name`), literals, plain strings and `import ./x.nix` applied to any arguments (the file is the one definition each module reads) are not computations and are skipped. Every site is reported, naming the others; define the value once, as a read-only option or a module argument. Files under a `lint.generated` prefix are left out.";
+    severity = Severity::Warning;
+    default_enabled = false;
+    @
     fn check_file_project(
         &self,
         model: &SemanticModel,

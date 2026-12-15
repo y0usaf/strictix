@@ -187,25 +187,14 @@ fn indented_string_fix_range(model: &SemanticModel<'_>, ref_range: TextRange) ->
     found
 }
 
-pub struct UndefinedVariable;
 
-impl Rule for UndefinedVariable {
-    fn code(&self) -> &'static str {
-        "undefined-variable"
-    }
-
-    fn name(&self) -> &'static str {
-        "Undefined variable"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a reference to a name that resolves to nothing in scope. The Nix evaluator aborts on such a reference, so it is an error; when it sits inside an indented-string interpolation (the classic shell-text mistake) this rule offers to escape it."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct UndefinedVariable;
+    code = "undefined-variable";
+    name = "Undefined variable";
+    description = "Flags a reference to a name that resolves to nothing in scope. The Nix evaluator aborts on such a reference, so it is an error; when it sits inside an indented-string interpolation (the classic shell-text mistake) this rule offers to escape it.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for reference in model.references() {
             if reference.resolved.is_some() || reference.via_with.is_some() {
@@ -237,25 +226,14 @@ impl Rule for UndefinedVariable {
     }
 }
 
-pub struct UnknownBuiltin;
 
-impl Rule for UnknownBuiltin {
-    fn code(&self) -> &'static str {
-        "unknown-builtin"
-    }
-
-    fn name(&self) -> &'static str {
-        "Unknown builtin"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a member of the builtins constant that does not exist. AI-generated Nix frequently writes `builtins.filterAttrs` or similar, reaching for a lib helper on the builtins set. Only the real builtins are accepted."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct UnknownBuiltin;
+    code = "unknown-builtin";
+    name = "Unknown builtin";
+    description = "Flags a member of the builtins constant that does not exist. AI-generated Nix frequently writes `builtins.filterAttrs` or similar, reaching for a lib helper on the builtins set. Only the real builtins are accepted.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for node in model.root().descendants() {

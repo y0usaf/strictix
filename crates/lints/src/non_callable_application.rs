@@ -4,25 +4,15 @@ use strictix_core::{
 };
 use strictix_syntax::{ApplyExpr, AstNode, AttrItem, Expr, SyntaxKind, SyntaxNode};
 
-pub struct NonCallableApplication;
 
-impl Rule for NonCallableApplication {
-    fn code(&self) -> &'static str {
-        "non-callable-application"
-    }
-    fn name(&self) -> &'static str {
-        "Non-callable application"
-    }
-    fn description(&self) -> &'static str {
-        "Flags applying a statically known non-callable literal value."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(SyntaxKind::ApplyExpr)
-    }
-
+lint_rule! {
+    pub struct NonCallableApplication;
+    code = "non-callable-application";
+    name = "Non-callable application";
+    description = "Flags applying a statically known non-callable literal value.";
+    severity = Severity::Error;
+    node_kind = Some(SyntaxKind::ApplyExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(apply) = ApplyExpr::cast(node) else {
             return;

@@ -13,24 +13,15 @@ use strictix_syntax::{
 
 use crate::lib_helpers::{walk, walk_tokens};
 
-pub struct EmptyLetIn;
 
-impl Rule for EmptyLetIn {
-    fn code(&self) -> &'static str {
-        "empty-let-in"
-    }
-    fn name(&self) -> &'static str {
-        "Empty let-in"
-    }
-    fn description(&self) -> &'static str {
-        "Flags let-in expressions that create no bindings. They are useless remnants of debugging or editing; the body alone suffices."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::LetExpr)
-    }
+lint_rule! {
+    pub struct EmptyLetIn;
+    code = "empty-let-in";
+    name = "Empty let-in";
+    description = "Flags let-in expressions that create no bindings. They are useless remnants of debugging or editing; the body alone suffices.";
+    severity = Severity::Warning;
+    node_kind = Some(K::LetExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(let_expr) = LetExpr::cast(node) else {
             return;
@@ -64,24 +55,15 @@ impl Rule for EmptyLetIn {
     }
 }
 
-pub struct ManualInherit;
 
-impl Rule for ManualInherit {
-    fn code(&self) -> &'static str {
-        "manual-inherit"
-    }
-    fn name(&self) -> &'static str {
-        "Assignment instead of inherit"
-    }
-    fn description(&self) -> &'static str {
-        "Flags bindings of the form `a = a;`. Prefer `inherit a;` to bring a name from the outer scope."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::Binding)
-    }
+lint_rule! {
+    pub struct ManualInherit;
+    code = "manual-inherit";
+    name = "Assignment instead of inherit";
+    description = "Flags bindings of the form `a = a;`. Prefer `inherit a;` to bring a name from the outer scope.";
+    severity = Severity::Warning;
+    node_kind = Some(K::Binding);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(binding) = Binding::cast(node) else {
             return;
@@ -118,24 +100,15 @@ impl Rule for ManualInherit {
     }
 }
 
-pub struct ManualInheritFrom;
 
-impl Rule for ManualInheritFrom {
-    fn code(&self) -> &'static str {
-        "manual-inherit-from"
-    }
-    fn name(&self) -> &'static str {
-        "Assignment instead of inherit from"
-    }
-    fn description(&self) -> &'static str {
-        "Flags bindings of the form `a = some.a;`. Prefer `inherit (some) a;`."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::Binding)
-    }
+lint_rule! {
+    pub struct ManualInheritFrom;
+    code = "manual-inherit-from";
+    name = "Assignment instead of inherit from";
+    description = "Flags bindings of the form `a = some.a;`. Prefer `inherit (some) a;`.";
+    severity = Severity::Warning;
+    node_kind = Some(K::Binding);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(binding) = Binding::cast(node) else {
             return;
@@ -204,24 +177,15 @@ impl Rule for ManualInheritFrom {
     }
 }
 
-pub struct CollapsibleLetIn;
 
-impl Rule for CollapsibleLetIn {
-    fn code(&self) -> &'static str {
-        "collapsible-let-in"
-    }
-    fn name(&self) -> &'static str {
-        "Collapsible let-in"
-    }
-    fn description(&self) -> &'static str {
-        "Flags a let-in whose body is another let-in. The two binding sections can be merged by deleting the `in ... let` between them."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::LetExpr)
-    }
+lint_rule! {
+    pub struct CollapsibleLetIn;
+    code = "collapsible-let-in";
+    name = "Collapsible let-in";
+    description = "Flags a let-in whose body is another let-in. The two binding sections can be merged by deleting the `in ... let` between them.";
+    severity = Severity::Warning;
+    node_kind = Some(K::LetExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(let_expr) = LetExpr::cast(node) else {
             return;
@@ -318,24 +282,15 @@ fn let_bound_names<'s>(let_expr: LetExpr<'_>, source: &'s str) -> Option<Vec<&'s
     Some(names)
 }
 
-pub struct EtaReduction;
 
-impl Rule for EtaReduction {
-    fn code(&self) -> &'static str {
-        "eta-reduction"
-    }
-    fn name(&self) -> &'static str {
-        "Eta-reducible function"
-    }
-    fn description(&self) -> &'static str {
-        "Flags lambdas of the form `x: f x` where `f` is a bare name not mentioning `x`. The lambda can be replaced with `f`."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::LambdaExpr)
-    }
+lint_rule! {
+    pub struct EtaReduction;
+    code = "eta-reduction";
+    name = "Eta-reducible function";
+    description = "Flags lambdas of the form `x: f x` where `f` is a bare name not mentioning `x`. The lambda can be replaced with `f`.";
+    severity = Severity::Warning;
+    node_kind = Some(K::LambdaExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(lambda) = LambdaExpr::cast(node) else {
             return;
@@ -371,24 +326,15 @@ impl Rule for EtaReduction {
     }
 }
 
-pub struct EmptyPattern;
 
-impl Rule for EmptyPattern {
-    fn code(&self) -> &'static str {
-        "empty-pattern"
-    }
-    fn name(&self) -> &'static str {
-        "Empty pattern"
-    }
-    fn description(&self) -> &'static str {
-        "Flags `{ ... }: body` — a variadic pattern that binds nothing. Prefer `_` to signal the argument is ignored."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::LambdaExpr)
-    }
+lint_rule! {
+    pub struct EmptyPattern;
+    code = "empty-pattern";
+    name = "Empty pattern";
+    description = "Flags `{ ... }: body` — a variadic pattern that binds nothing. Prefer `_` to signal the argument is ignored.";
+    severity = Severity::Warning;
+    node_kind = Some(K::LambdaExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(lambda) = LambdaExpr::cast(node) else {
             return;
@@ -436,24 +382,15 @@ fn is_module(body: Option<Expr<'_>>, source: &str) -> bool {
     })
 }
 
-pub struct RedundantPatternBind;
 
-impl Rule for RedundantPatternBind {
-    fn code(&self) -> &'static str {
-        "redundant-pattern-bind"
-    }
-    fn name(&self) -> &'static str {
-        "Redundant pattern bind"
-    }
-    fn description(&self) -> &'static str {
-        "Flags `args @ { ... }: body` — the variadic pattern captures nothing, so the bind can be just `args`."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::LambdaExpr)
-    }
+lint_rule! {
+    pub struct RedundantPatternBind;
+    code = "redundant-pattern-bind";
+    name = "Redundant pattern bind";
+    description = "Flags `args @ { ... }: body` — the variadic pattern captures nothing, so the bind can be just `args`.";
+    severity = Severity::Warning;
+    node_kind = Some(K::LambdaExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(lambda) = LambdaExpr::cast(node) else {
             return;
@@ -487,24 +424,15 @@ impl Rule for RedundantPatternBind {
     }
 }
 
-pub struct EmptyInherit;
 
-impl Rule for EmptyInherit {
-    fn code(&self) -> &'static str {
-        "empty-inherit"
-    }
-    fn name(&self) -> &'static str {
-        "Empty inherit"
-    }
-    fn description(&self) -> &'static str {
-        "Flags `inherit;` statements that bring nothing into scope. Useless code, probably a refactor remnant."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::InheritStmt)
-    }
+lint_rule! {
+    pub struct EmptyInherit;
+    code = "empty-inherit";
+    name = "Empty inherit";
+    description = "Flags `inherit;` statements that bring nothing into scope. Useless code, probably a refactor remnant.";
+    severity = Severity::Warning;
+    node_kind = Some(K::InheritStmt);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(inherit) = InheritStmt::cast(node) else {
             return;
@@ -529,24 +457,15 @@ impl Rule for EmptyInherit {
     }
 }
 
-pub struct DeprecatedToPath;
 
-impl Rule for DeprecatedToPath {
-    fn code(&self) -> &'static str {
-        "deprecated-to-path"
-    }
-    fn name(&self) -> &'static str {
-        "Deprecated toPath"
-    }
-    fn description(&self) -> &'static str {
-        "Flags use of the deprecated `toPath` builtin. Prefer `/. + str` for absolute paths or `./. + str` for relative ones."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::ApplyExpr)
-    }
+lint_rule! {
+    pub struct DeprecatedToPath;
+    code = "deprecated-to-path";
+    name = "Deprecated toPath";
+    description = "Flags use of the deprecated `toPath` builtin. Prefer `/. + str` for absolute paths or `./. + str` for relative ones.";
+    severity = Severity::Warning;
+    node_kind = Some(K::ApplyExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(apply) = strictix_syntax::ApplyExpr::cast(node) else {
             return;
@@ -565,24 +484,15 @@ impl Rule for DeprecatedToPath {
     }
 }
 
-pub struct UselessHasAttr;
 
-impl Rule for UselessHasAttr {
-    fn code(&self) -> &'static str {
-        "useless-has-attr"
-    }
-    fn name(&self) -> &'static str {
-        "Useless has-attr"
-    }
-    fn description(&self) -> &'static str {
-        "Flags `if x ? a then x.a else d`. The `or` operator is more readable: `x.a or d`."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::IfExpr)
-    }
+lint_rule! {
+    pub struct UselessHasAttr;
+    code = "useless-has-attr";
+    name = "Useless has-attr";
+    description = "Flags `if x ? a then x.a else d`. The `or` operator is more readable: `x.a or d`.";
+    severity = Severity::Warning;
+    node_kind = Some(K::IfExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(if_expr) = IfExpr::cast(node) else {
             return;
@@ -648,26 +558,16 @@ fn is_primary(expr: Expr<'_>) -> bool {
     )
 }
 
-pub struct EmptyListConcat;
 
-pub struct SingletonListConcat;
 
-impl Rule for SingletonListConcat {
-    fn code(&self) -> &'static str {
-        "singleton-list-concat"
-    }
-    fn name(&self) -> &'static str {
-        "Singleton-list concatenation"
-    }
-    fn description(&self) -> &'static str {
-        "Flags `[a] ++ [b]`, which is equivalent to `[a b]`. The fix is withheld when comments occur inside the lists, because moving list elements could change comment ownership."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::BinExpr)
-    }
+lint_rule! {
+    pub struct SingletonListConcat;
+    code = "singleton-list-concat";
+    name = "Singleton-list concatenation";
+    description = "Flags `[a] ++ [b]`, which is equivalent to `[a b]`. The fix is withheld when comments occur inside the lists, because moving list elements could change comment ownership.";
+    severity = Severity::Warning;
+    node_kind = Some(K::BinExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(bin) = BinExpr::cast(node) else {
             return;
@@ -716,22 +616,14 @@ impl Rule for SingletonListConcat {
     }
 }
 
-impl Rule for EmptyListConcat {
-    fn code(&self) -> &'static str {
-        "empty-list-concat"
-    }
-    fn name(&self) -> &'static str {
-        "Unnecessary empty-list concat"
-    }
-    fn description(&self) -> &'static str {
-        "Flags concatenation with the empty list, a no-op: `[] ++ x` is just `x`."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::BinExpr)
-    }
+lint_rule! {
+    pub struct EmptyListConcat;
+    code = "empty-list-concat";
+    name = "Unnecessary empty-list concat";
+    description = "Flags concatenation with the empty list, a no-op: `[] ++ x` is just `x`.";
+    severity = Severity::Warning;
+    node_kind = Some(K::BinExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(bin) = BinExpr::cast(node) else {
             return;
@@ -767,21 +659,14 @@ fn is_empty_list(expr: Expr<'_>) -> bool {
     matches!(expr, Expr::List(l) if l.items().count() == 0)
 }
 
-pub struct UselessParens;
 
-impl Rule for UselessParens {
-    fn code(&self) -> &'static str {
-        "useless-parens"
-    }
-    fn name(&self) -> &'static str {
-        "Useless parentheses"
-    }
-    fn description(&self) -> &'static str {
-        "Flags parentheses that can be omitted: around a binding value, a let body, or a primitive expression."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
+lint_rule! {
+    pub struct UselessParens;
+    code = "useless-parens";
+    name = "Useless parentheses";
+    description = "Flags parentheses that can be omitted: around a binding value, a let body, or a primitive expression.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let root = model.root();
@@ -897,21 +782,14 @@ fn is_primitive(expr: Expr<'_>) -> bool {
     }
 }
 
-pub struct RepeatedKeys;
 
-impl Rule for RepeatedKeys {
-    fn code(&self) -> &'static str {
-        "repeated-keys"
-    }
-    fn name(&self) -> &'static str {
-        "Repeated keys"
-    }
-    fn description(&self) -> &'static str {
-        "Flags attrsets where the same first key component is repeated across three or more bindings; nesting is clearer."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
+lint_rule! {
+    pub struct RepeatedKeys;
+    code = "repeated-keys";
+    name = "Repeated keys";
+    description = "Flags attrsets where the same first key component is repeated across three or more bindings; nesting is clearer.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let root = model.root();
@@ -987,21 +865,14 @@ impl Rule for RepeatedKeys {
     }
 }
 
-pub struct UnquotedUri;
 
-impl Rule for UnquotedUri {
-    fn code(&self) -> &'static str {
-        "unquoted-uri"
-    }
-    fn name(&self) -> &'static str {
-        "Unquoted URI"
-    }
-    fn description(&self) -> &'static str {
-        "Flags URI expressions that are not quoted. Nix URLs have no special properties; always quote them as strings (RFC 0045)."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
+lint_rule! {
+    pub struct UnquotedUri;
+    code = "unquoted-uri";
+    name = "Unquoted URI";
+    description = "Flags URI expressions that are not quoted. Nix URLs have no special properties; always quote them as strings (RFC 0045).";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let root = model.root();

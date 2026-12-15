@@ -6,25 +6,14 @@ use strictix_core::{
 };
 use strictix_syntax::{ApplyExpr, AstNode, AttrName, Expr, ListExpr, SyntaxKind};
 
-pub struct InvalidListAccess;
 
-impl Rule for InvalidListAccess {
-    fn code(&self) -> &'static str {
-        "invalid-list-access"
-    }
-
-    fn name(&self) -> &'static str {
-        "Invalid list access"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags list access builtins that are provably applied outside a literal list's bounds."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct InvalidListAccess;
+    code = "invalid-list-access";
+    name = "Invalid list access";
+    description = "Flags list access builtins that are provably applied outside a literal list's bounds.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for node in model.root().descendants() {

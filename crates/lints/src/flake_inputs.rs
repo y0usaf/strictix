@@ -13,7 +13,6 @@ use strictix_syntax::{
 
 use crate::schema::unwrap_parens;
 
-pub struct FlakeInputWithoutNixpkgsFollows;
 
 #[derive(Default)]
 struct Input {
@@ -23,23 +22,13 @@ struct Input {
     follows: bool,
 }
 
-impl Rule for FlakeInputWithoutNixpkgsFollows {
-    fn code(&self) -> &'static str {
-        "flake-input-without-nixpkgs-follows"
-    }
-
-    fn name(&self) -> &'static str {
-        "Flake input without nixpkgs follows"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a flake input that pins its own nixpkgs instead of setting `inputs.nixpkgs.follows = \"nixpkgs\"`, which duplicates the package set in the closure. Inputs marked `flake = false` are sources only and exempt."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct FlakeInputWithoutNixpkgsFollows;
+    code = "flake-input-without-nixpkgs-follows";
+    name = "Flake input without nixpkgs follows";
+    description = "Flags a flake input that pins its own nixpkgs instead of setting `inputs.nixpkgs.follows = \"nixpkgs\"`, which duplicates the package set in the closure. Inputs marked `flake = false` are sources only and exempt.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let Some(Expr::Attrset(flake)) = Root::cast(model.root()).and_then(|root| root.expr())
@@ -147,25 +136,14 @@ fn is_false(expr: Expr<'_>, source: &str) -> bool {
 
 use crate::lib_helpers::static_path;
 
-pub struct DeadFlakeInput;
 
-impl Rule for DeadFlakeInput {
-    fn code(&self) -> &'static str {
-        "dead-flake-input"
-    }
-
-    fn name(&self) -> &'static str {
-        "Dead flake input"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a flake input declared in `inputs` that is never used in `outputs`, either directly or transitively through another live input's `follows`."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct DeadFlakeInput;
+    code = "dead-flake-input";
+    name = "Dead flake input";
+    description = "Flags a flake input declared in `inputs` that is never used in `outputs`, either directly or transitively through another live input's `follows`.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let Some(Expr::Attrset(flake)) = Root::cast(model.root()).and_then(|root| root.expr())

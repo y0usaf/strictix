@@ -5,36 +5,21 @@ use strictix_core::{
 };
 use strictix_syntax::SyntaxKind as K;
 use strictix_syntax::{
-    AssertExpr, AstNode, BinExpr, Expr, IfExpr, SyntaxKind, SyntaxNode, TextRange,
+    AssertExpr, AstNode, BinExpr, Expr, IfExpr, SyntaxNode, TextRange,
 };
 
 use crate::lib_helpers::atom_text;
 
-pub struct ConstantIf;
 
-pub struct ConstantIfBranches;
 
-impl Rule for ConstantIfBranches {
-    fn code(&self) -> &'static str {
-        "constant-if-branches"
-    }
-
-    fn name(&self) -> &'static str {
-        "Constant if branches"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags if-expressions whose branches are the same literal constant. The branches produce one value, but the condition still runs, so this finding has no automatic fix."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(K::IfExpr)
-    }
-
+lint_rule! {
+    pub struct ConstantIfBranches;
+    code = "constant-if-branches";
+    name = "Constant if branches";
+    description = "Flags if-expressions whose branches are the same literal constant. The branches produce one value, but the condition still runs, so this finding has no automatic fix.";
+    severity = Severity::Warning;
+    node_kind = Some(K::IfExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(if_expr) = IfExpr::cast(node) else {
             return;
@@ -61,27 +46,14 @@ impl Rule for ConstantIfBranches {
     }
 }
 
-impl Rule for ConstantIf {
-    fn code(&self) -> &'static str {
-        "constant-if"
-    }
-
-    fn name(&self) -> &'static str {
-        "Constant condition"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags if-expressions whose condition is the literal true or false. One branch is dead by construction; the live branch can be inlined (the fix does exactly that)."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(K::IfExpr)
-    }
-
+lint_rule! {
+    pub struct ConstantIf;
+    code = "constant-if";
+    name = "Constant condition";
+    description = "Flags if-expressions whose condition is the literal true or false. One branch is dead by construction; the live branch can be inlined (the fix does exactly that).";
+    severity = Severity::Warning;
+    node_kind = Some(K::IfExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(if_expr) = IfExpr::cast(node) else {
             return;
@@ -116,29 +88,15 @@ impl Rule for ConstantIf {
     }
 }
 
-pub struct AssertTrue;
 
-impl Rule for AssertTrue {
-    fn code(&self) -> &'static str {
-        "assert-true"
-    }
-
-    fn name(&self) -> &'static str {
-        "Assert always true"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags assert-expressions whose condition is the literal true. The assertion never fails, so it guards nothing; the fix removes the dead prefix."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(K::AssertExpr)
-    }
-
+lint_rule! {
+    pub struct AssertTrue;
+    code = "assert-true";
+    name = "Assert always true";
+    description = "Flags assert-expressions whose condition is the literal true. The assertion never fails, so it guards nothing; the fix removes the dead prefix.";
+    severity = Severity::Warning;
+    node_kind = Some(K::AssertExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(assert_expr) = AssertExpr::cast(node) else {
             return;
@@ -166,29 +124,15 @@ impl Rule for AssertTrue {
     }
 }
 
-pub struct Tautology;
 
-impl Rule for Tautology {
-    fn code(&self) -> &'static str {
-        "tautology"
-    }
-
-    fn name(&self) -> &'static str {
-        "Tautological comparison"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags binary expressions comparing an atom with itself (x == x, x != x, x && x, x || x), which have a fixed truth value. AI-generated Nix often repeats an operand to pad a condition; the comparison is dead code."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(K::BinExpr)
-    }
-
+lint_rule! {
+    pub struct Tautology;
+    code = "tautology";
+    name = "Tautological comparison";
+    description = "Flags binary expressions comparing an atom with itself (x == x, x != x, x && x, x || x), which have a fixed truth value. AI-generated Nix often repeats an operand to pad a condition; the comparison is dead code.";
+    severity = Severity::Warning;
+    node_kind = Some(K::BinExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(bin_expr) = BinExpr::cast(node) else {
             return;

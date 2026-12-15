@@ -12,29 +12,17 @@ use strictix_syntax::{
 
 use crate::lib_helpers::walk_tokens;
 
-pub struct DanglingPath;
 
-impl Rule for DanglingPath {
-    fn code(&self) -> &'static str {
-        "dangling-path"
-    }
-
-    fn name(&self) -> &'static str {
-        "Dangling path"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a path literal that does not exist on disk relative to the linted file — a hallucinated `imports = [ ./missing.nix ]` fails at evaluation. Paths probed with pathExists in the same file are skipped, and a file or directory of the linted project counts as existing (the files of a merged file live only in memory)."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct DanglingPath;
+    code = "dangling-path";
+    name = "Dangling path";
+    description = "Flags a path literal that does not exist on disk relative to the linted file — a hallucinated `imports = [ ./missing.nix ]` fails at evaluation. Paths probed with pathExists in the same file are skipped, and a file or directory of the linted project counts as existing (the files of a merged file live only in memory).";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         self.check_paths(model, None, diags);
     }
-
     fn check_file_project(
         &self,
         model: &SemanticModel,
@@ -121,25 +109,14 @@ impl DanglingPath {
     }
 }
 
-pub struct AccidentalPathDivision;
 
-impl Rule for AccidentalPathDivision {
-    fn code(&self) -> &'static str {
-        "accidental-path-division"
-    }
-
-    fn name(&self) -> &'static str {
-        "Path that looks like division"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a bare numeric path literal like `4/2`: Nix lexes digits around an unspaced slash as a relative path, not division. Add spaces around `/` to divide."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct AccidentalPathDivision;
+    code = "accidental-path-division";
+    name = "Path that looks like division";
+    description = "Flags a bare numeric path literal like `4/2`: Nix lexes digits around an unspaced slash as a relative path, not division. Add spaces around `/` to divide.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let tokens = all_tokens(model.root());
@@ -190,25 +167,14 @@ impl Rule for AccidentalPathDivision {
     }
 }
 
-pub struct SearchPathReference;
 
-impl Rule for SearchPathReference {
-    fn code(&self) -> &'static str {
-        "search-path-reference"
-    }
-
-    fn name(&self) -> &'static str {
-        "Search path reference"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `<...>` search-path literals: they resolve through NIX_PATH at evaluation time, so the build is impure and breaks under flakes' pure evaluation."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct SearchPathReference;
+    code = "search-path-reference";
+    name = "Search path reference";
+    description = "Flags `<...>` search-path literals: they resolve through NIX_PATH at evaluation time, so the build is impure and breaks under flakes' pure evaluation.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         walk_tokens(model.root(), &mut |tok| {
@@ -293,33 +259,16 @@ fn walk_nodes<'a>(node: &'a SyntaxNode, f: &mut impl FnMut(&'a SyntaxNode)) {
     }
 }
 
-pub struct UnfilteredSrc;
 
-impl Rule for UnfilteredSrc {
-    fn code(&self) -> &'static str {
-        "unfiltered-src"
-    }
-
-    fn name(&self) -> &'static str {
-        "Unfiltered source directory"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `src = ./.` (or `src = ../.`), which copies the entire directory — including build artifacts and VCS metadata — into the Nix store on every evaluation. Opt-in."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
-    fn node_kind(&self) -> Option<K> {
-        Some(K::Binding)
-    }
-
+lint_rule! {
+    pub struct UnfilteredSrc;
+    code = "unfiltered-src";
+    name = "Unfiltered source directory";
+    description = "Flags `src = ./.` (or `src = ../.`), which copies the entire directory — including build artifacts and VCS metadata — into the Nix store on every evaluation. Opt-in.";
+    severity = Severity::Warning;
+    node_kind = Some(K::Binding);
+    default_enabled = false;
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(binding) = strictix_syntax::Binding::cast(node) else {
             return;

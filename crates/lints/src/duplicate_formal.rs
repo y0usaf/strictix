@@ -3,31 +3,17 @@ use strictix_core::{
     rules::Rule,
 };
 use strictix_syntax::SyntaxKind as K;
-use strictix_syntax::{AstNode, Formals, SyntaxKind, SyntaxNode};
+use strictix_syntax::{AstNode, Formals, SyntaxNode};
 
-pub struct DuplicateFormal;
 
-impl Rule for DuplicateFormal {
-    fn code(&self) -> &'static str {
-        "duplicate-formal"
-    }
-
-    fn name(&self) -> &'static str {
-        "Duplicate formal argument"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a lambda pattern that declares the same formal name twice. Nix already errors on this, so it is a hard bug; which occurrence to delete is ambiguous, so there is no auto-fix."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(K::Formals)
-    }
-
+lint_rule! {
+    pub struct DuplicateFormal;
+    code = "duplicate-formal";
+    name = "Duplicate formal argument";
+    description = "Flags a lambda pattern that declares the same formal name twice. Nix already errors on this, so it is a hard bug; which occurrence to delete is ambiguous, so there is no auto-fix.";
+    severity = Severity::Error;
+    node_kind = Some(K::Formals);
+    @
         fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(formals) = Formals::cast(node) else {
             return;

@@ -620,25 +620,14 @@ fn integer_literal(model: &SemanticModel<'_>, value: Expr<'_>) -> Option<i128> {
     }
 }
 
-pub struct UnknownOption;
 
-impl Rule for UnknownOption {
-    fn code(&self) -> &'static str {
-        "unknown-option"
-    }
-
-    fn name(&self) -> &'static str {
-        "Unknown option"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags option paths read off the config module argument or defined in a module body that are not declared in options.json. Hallucinated option names are a classic failure mode of AI-generated NixOS modules."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct UnknownOption;
+    code = "unknown-option";
+    name = "Unknown option";
+    description = "Flags option paths read off the config module argument or defined in a module body that are not declared in options.json. Hallucinated option names are a classic failure mode of AI-generated NixOS modules.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let Some(schema) = schema_for(config, model.path()) else {
             return;
@@ -719,25 +708,14 @@ impl Rule for UnknownOption {
     }
 }
 
-pub struct OptionTypeMismatch;
 
-impl Rule for OptionTypeMismatch {
-    fn code(&self) -> &'static str {
-        "option-type-mismatch"
-    }
-
-    fn name(&self) -> &'static str {
-        "Option type mismatch"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags an option set to a literal that contradicts its declared type in options.json — `enable = \"true\"` for a boolean, `port = \"8080\"` for an integer. Non-literal values are never judged."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct OptionTypeMismatch;
+    code = "option-type-mismatch";
+    name = "Option type mismatch";
+    description = "Flags an option set to a literal that contradicts its declared type in options.json — `enable = \"true\"` for a boolean, `port = \"8080\"` for an integer. Non-literal values are never judged.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let Some(schema) = schema_for(config, model.path()) else {
             return;

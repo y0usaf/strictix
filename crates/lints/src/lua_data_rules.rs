@@ -640,7 +640,6 @@ fn setup_tables(parser: &Parser<'_, '_>, source: &str, out: &mut Vec<Finding>) {
     }
 }
 
-pub struct HandWrittenLuaData;
 
 impl HandWrittenLuaData {
     fn check_text(
@@ -685,23 +684,13 @@ impl HandWrittenLuaData {
     }
 }
 
-impl Rule for HandWrittenLuaData {
-    fn code(&self) -> &'static str {
-        "hand-written-lua-data"
-    }
-
-    fn name(&self) -> &'static str {
-        "Hand-written Lua data"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags Lua data spelled by hand inside a `.lua` file's text (a file entry's `text`, or `pkgs.writeText \"*.lua\"`): runs of three or more `vim.opt`/`vim.o`/`vim.g`/`vim.wo`/`vim.bo` assignments of literal values (strings, numbers, booleans, tables of literals) with only blank lines between them, and the table constructor passed to `require(\"X\").setup`. Such data is a Nix value; generate it with `lib.generators.toLua`. The fix rewrites an assignment run as `for _, o in ipairs(${lib.generators.toLua { } [ [ \"name\" value ] ... ]}) do vim.opt[o[1]] = o[2] end`, keeping assignment order (aliases like `sw`/`shiftwidth` depend on it) and a setup table as `${lib.generators.toLua { } { ... }}`, keeping whole-value interpolations as `lib.generators.mkLuaInline`. It is withheld without `lib` in scope, for setup tables holding functions, variables or calls, tables mixing array and hash parts, non-string keys, duplicate names, Lua escapes other than `\\n \\t \\r \\\\ \\\" \\'`, long strings, floats in exponent or hex form, numbers beyond 2^53, interpolations inside strings or keys, comments, `''`/`$$` escapes, or when the edit would change the string's indentation."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct HandWrittenLuaData;
+    code = "hand-written-lua-data";
+    name = "Hand-written Lua data";
+    description = "Flags Lua data spelled by hand inside a `.lua` file's text (a file entry's `text`, or `pkgs.writeText \"*.lua\"`): runs of three or more `vim.opt`/`vim.o`/`vim.g`/`vim.wo`/`vim.bo` assignments of literal values (strings, numbers, booleans, tables of literals) with only blank lines between them, and the table constructor passed to `require(\"X\").setup`. Such data is a Nix value; generate it with `lib.generators.toLua`. The fix rewrites an assignment run as `for _, o in ipairs(${lib.generators.toLua { } [ [ \"name\" value ] ... ]}) do vim.opt[o[1]] = o[2] end`, keeping assignment order (aliases like `sw`/`shiftwidth` depend on it) and a setup table as `${lib.generators.toLua { } { ... }}`, keeping whole-value interpolations as `lib.generators.mkLuaInline`. It is withheld without `lib` in scope, for setup tables holding functions, variables or calls, tables mixing array and hash parts, non-string keys, duplicate names, Lua escapes other than `\\n \\t \\r \\\\ \\\" \\'`, long strings, floats in exponent or hex form, numbers beyond 2^53, interpolations inside strings or keys, comments, `''`/`$$` escapes, or when the edit would change the string's indentation.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for node in model.root().descendants() {

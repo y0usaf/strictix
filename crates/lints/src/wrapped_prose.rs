@@ -5,7 +5,6 @@ use strictix_core::diagnostic::{Diagnostic, Severity};
 use strictix_core::rules::Rule;
 use strictix_syntax::TextRange;
 
-pub struct WrappedProse {}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -148,27 +147,14 @@ fn hard_break(line: &str) -> bool {
     line.ends_with("  ") || line.ends_with('\\')
 }
 
-impl Rule for WrappedProse {
-    fn code(&self) -> &'static str {
-        "wrapped-prose"
-    }
-
-    fn name(&self) -> &'static str {
-        "Wrapped prose"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a Markdown paragraph or list item that continues on the next line through a soft line break, which renders as a space: write each paragraph and item on one line. Code blocks, HTML blocks, tables, headings, quotes, rules and link reference definitions are left as they are, and a hard break (two trailing spaces or a backslash) is kept. Opt-in; no automatic fix."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
+lint_rule! {
+    pub struct WrappedProse;
+    code = "wrapped-prose";
+    name = "Wrapped prose";
+    description = "Flags a Markdown paragraph or list item that continues on the next line through a soft line break, which renders as a space: write each paragraph and item on one line. Code blocks, HTML blocks, tables, headings, quotes, rules and link reference definitions are left as they are, and a hard break (two trailing spaces or a backslash) is kept. Opt-in; no automatic fix.";
+    severity = Severity::Warning;
+    default_enabled = false;
+    @
     fn check_path(
         &self,
         path: &Path,

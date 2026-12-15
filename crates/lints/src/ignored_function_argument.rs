@@ -18,7 +18,6 @@ use strictix_syntax::{
 
 use crate::lib_helpers::{resolve_lambda, unparen};
 
-pub struct IgnoredFunctionArgument;
 
 fn with_leading_space(range: TextRange, source: &str) -> TextRange {
     let start = source[..range.start() as usize]
@@ -27,23 +26,13 @@ fn with_leading_space(range: TextRange, source: &str) -> TextRange {
     TextRange::new(u32::try_from(start).unwrap_or(0), range.end())
 }
 
-impl Rule for IgnoredFunctionArgument {
-    fn code(&self) -> &'static str {
-        "ignored-function-argument"
-    }
-
-    fn name(&self) -> &'static str {
-        "Ignored function argument"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags attributes of an attribute-set literal passed to a pattern function with `...` and no `@` name (`f = {lib, ...}: ...; f {inherit lib pkgs;}`) that the pattern does not declare: the function cannot read them, so passing them only says the function needs what it does not. The function is a lambda literal, a local binding of one, or `import` of a project file whose expression is one. The fix drops them, rewriting an `inherit` with the names that remain or removing it, and a binding, with the whitespace before it; it is skipped when a dropped value holds a comment."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct IgnoredFunctionArgument;
+    code = "ignored-function-argument";
+    name = "Ignored function argument";
+    description = "Flags attributes of an attribute-set literal passed to a pattern function with `...` and no `@` name (`f = {lib, ...}: ...; f {inherit lib pkgs;}`) that the pattern does not declare: the function cannot read them, so passing them only says the function needs what it does not. The function is a lambda literal, a local binding of one, or `import` of a project file whose expression is one. The fix drops them, rewriting an `inherit` with the names that remain or removing it, and a binding, with the whitespace before it; it is skipped when a dropped value holds a comment.";
+    severity = Severity::Warning;
+    @
     fn check_file_project(
         &self,
         model: &SemanticModel,

@@ -16,25 +16,14 @@ fn fixable_following(following: Expr<'_>) -> bool {
     }
 }
 
-pub struct BareImportInList;
 
-impl Rule for BareImportInList {
-    fn code(&self) -> &'static str {
-        "bare-import-in-list"
-    }
-
-    fn name(&self) -> &'static str {
-        "Bare import in list"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a bare `import` as a list element. In `[ ... ]` a whitespace-separated `import ./a.nix` is two elements (the import function, then the path), not an import — the author almost surely meant `[ (import ./a.nix) ]`."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct BareImportInList;
+    code = "bare-import-in-list";
+    name = "Bare import in list";
+    description = "Flags a bare `import` as a list element. In `[ ... ]` a whitespace-separated `import ./a.nix` is two elements (the import function, then the path), not an import — the author almost surely meant `[ (import ./a.nix) ]`.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for node in model.root().descendants() {

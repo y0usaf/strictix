@@ -176,29 +176,15 @@ fn index(project: &ProjectContext, config: &LintConfig) -> Findings {
 }
 
 use crate::lib_helpers::normalized;
-pub struct RepeatedDynamicPath;
 
-impl Rule for RepeatedDynamicPath {
-    fn code(&self) -> &'static str {
-        CODE
-    }
-
-    fn name(&self) -> &'static str {
-        "Repeated dynamic path"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags an option path with a computed segment, such as `manzil.users.${config.user.name}` or `finix.persistence.allowlist.users.${config.user.name}`, that at least `min-modules` (default 4) files spell out. The path runs up to and including the first segment that is a whole interpolated attribute path (`${a.b}`; a bare `${name}`, usually a lambda parameter, does not count), with a leading `config.` dropped, and each module is counted once. Every site is reported, naming the others: declare one option with a static path (a `deferredModule`, or `attrsOf deferredModule`, keeps each definition as written) and set the dynamic path once to `lib.mkAliasDefinitions options.<that option>`, which passes every definition on in module order, so the target sees the same definitions in the same order and each module writes a short static path. Files under a `lint.generated` prefix are left out."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
+lint_rule! {
+    pub struct RepeatedDynamicPath;
+    code = CODE;
+    name = "Repeated dynamic path";
+    description = "Flags an option path with a computed segment, such as `manzil.users.${config.user.name}` or `finix.persistence.allowlist.users.${config.user.name}`, that at least `min-modules` (default 4) files spell out. The path runs up to and including the first segment that is a whole interpolated attribute path (`${a.b}`; a bare `${name}`, usually a lambda parameter, does not count), with a leading `config.` dropped, and each module is counted once. Every site is reported, naming the others: declare one option with a static path (a `deferredModule`, or `attrsOf deferredModule`, keeps each definition as written) and set the dynamic path once to `lib.mkAliasDefinitions options.<that option>`, which passes every definition on in module order, so the target sees the same definitions in the same order and each module writes a short static path. Files under a `lint.generated` prefix are left out.";
+    severity = Severity::Warning;
+    default_enabled = false;
+    @
     fn check_file_project(
         &self,
         model: &SemanticModel,

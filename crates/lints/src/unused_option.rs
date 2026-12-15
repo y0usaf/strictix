@@ -309,29 +309,15 @@ fn leaves(
     }
 }
 
-pub struct UnusedOption;
 
-impl Rule for UnusedOption {
-    fn code(&self) -> &'static str {
-        "unused-option"
-    }
-
-    fn name(&self) -> &'static str {
-        "Unused option"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `options.*` declarations that nothing in the linted project reads: no `config.<path>` (directly, through a `cfg` alias, `inherit`, or `lib.attrByPath`) reaches them. Opt-in, and only meaningful when the whole project is linted in one run."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
+lint_rule! {
+    pub struct UnusedOption;
+    code = "unused-option";
+    name = "Unused option";
+    description = "Flags `options.*` declarations that nothing in the linted project reads: no `config.<path>` (directly, through a `cfg` alias, `inherit`, or `lib.attrByPath`) reaches them. Opt-in, and only meaningful when the whole project is linted in one run.";
+    severity = Severity::Warning;
+    default_enabled = false;
+    @
     fn check_file_project(
         &self,
         model: &SemanticModel,

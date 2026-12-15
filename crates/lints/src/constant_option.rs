@@ -65,29 +65,15 @@ fn literal_default(model: &SemanticModel<'_>, value: Expr<'_>) -> bool {
     })
 }
 
-pub struct ConstantOption;
 
-impl Rule for ConstantOption {
-    fn code(&self) -> &'static str {
-        "constant-option"
-    }
-
-    fn name(&self) -> &'static str {
-        "Constant option"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `mkOption` declarations with a literal default that no file in the linted project ever defines, so every configuration uses the default: a constant dressed as an option. Definitions are matched as in `never-enabled-option`, which already covers bool options defaulting to false. The `readers` setting keeps an option that at least that many files read, and the `defined` list names options a configuration defines outside the linted files. Opt-in, and only meaningful when the whole project is linted in one run."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
+lint_rule! {
+    pub struct ConstantOption;
+    code = "constant-option";
+    name = "Constant option";
+    description = "Flags `mkOption` declarations with a literal default that no file in the linted project ever defines, so every configuration uses the default: a constant dressed as an option. Definitions are matched as in `never-enabled-option`, which already covers bool options defaulting to false. The `readers` setting keeps an option that at least that many files read, and the `defined` list names options a configuration defines outside the linted files. Opt-in, and only meaningful when the whole project is linted in one run.";
+    severity = Severity::Warning;
+    default_enabled = false;
+    @
     fn check_file_project(
         &self,
         model: &SemanticModel,

@@ -136,21 +136,14 @@ fn walk(model: &SemanticModel<'_>, node: &SyntaxNode, nesting: usize) -> usize {
         .sum()
 }
 
-pub struct CognitiveComplexity;
 
-impl Rule for CognitiveComplexity {
-    fn code(&self) -> &'static str {
-        "cognitive-complexity"
-    }
-    fn name(&self) -> &'static str {
-        "Cognitive complexity"
-    }
-    fn description(&self) -> &'static str {
-        "Flags lambdas with cognitive complexity above 5. Starts at zero; each if adds 1 plus control-flow nesting, each else adds 1, and else-if adds 1 without extra nesting. Recognized lib.mkIf, lib.optional, lib.optionals, lib.optionalAttrs, and lib.optionalString calls add 1 plus nesting and increase nesting in their arguments. Direct aliases, inherit (lib), and with lib are recognized; locally shadowed lookalikes are ignored. Each sequence of &&, ||, or -> adds 1, with another point when the operator changes. Parentheses do not break sequences. Nested lambdas (including curried arguments) are measured separately. Attribute sets, let, with, assert, attribute tests, or defaults, and recursion add no intrinsic cost. No automatic fix."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
+lint_rule! {
+    pub struct CognitiveComplexity;
+    code = "cognitive-complexity";
+    name = "Cognitive complexity";
+    description = "Flags lambdas with cognitive complexity above 5. Starts at zero; each if adds 1 plus control-flow nesting, each else adds 1, and else-if adds 1 without extra nesting. Recognized lib.mkIf, lib.optional, lib.optionals, lib.optionalAttrs, and lib.optionalString calls add 1 plus nesting and increase nesting in their arguments. Direct aliases, inherit (lib), and with lib are recognized; locally shadowed lookalikes are ignored. Each sequence of &&, ||, or -> adds 1, with another point when the operator changes. Parentheses do not break sequences. Nested lambdas (including curried arguments) are measured separately. Attribute sets, let, with, assert, attribute tests, or defaults, and recursion add no intrinsic cost. No automatic fix.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for lambda in model.root().descendants().filter_map(LambdaExpr::cast) {
             let score = cognitive_complexity(model, lambda);

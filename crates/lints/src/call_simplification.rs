@@ -172,25 +172,14 @@ fn unwrap_paren(expr: Expr<'_>) -> Expr<'_> {
     }
 }
 
-pub struct ManualHasattr;
 
-impl Rule for ManualHasattr {
-    fn code(&self) -> &'static str {
-        "manual-hasattr"
-    }
-
-    fn name(&self) -> &'static str {
-        "Manual hasAttr"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `builtins.hasAttr \"name\" x` with a static name; the operator form `x ? name` says the same thing shorter."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct ManualHasattr;
+    code = "manual-hasattr";
+    name = "Manual hasAttr";
+    description = "Flags `builtins.hasAttr \"name\" x` with a static name; the operator form `x ? name` says the same thing shorter.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let mut ancestors: Vec<&SyntaxNode> = Vec::new();
@@ -233,25 +222,14 @@ impl Rule for ManualHasattr {
     }
 }
 
-pub struct ManualGetattr;
 
-impl Rule for ManualGetattr {
-    fn code(&self) -> &'static str {
-        "manual-getattr"
-    }
-
-    fn name(&self) -> &'static str {
-        "Manual getAttr"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `builtins.getAttr \"name\" x` with a static name; the select form `x.name` says the same thing shorter."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct ManualGetattr;
+    code = "manual-getattr";
+    name = "Manual getAttr";
+    description = "Flags `builtins.getAttr \"name\" x` with a static name; the select form `x.name` says the same thing shorter.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let mut ancestors: Vec<&SyntaxNode> = Vec::new();
@@ -289,25 +267,14 @@ impl Rule for ManualGetattr {
     }
 }
 
-pub struct DeprecatedIsNull;
 
-impl Rule for DeprecatedIsNull {
-    fn code(&self) -> &'static str {
-        "deprecated-is-null"
-    }
-
-    fn name(&self) -> &'static str {
-        "Deprecated isNull"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `isNull x` and `builtins.isNull x`; the builtin is deprecated in favour of the plain comparison `x == null`."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct DeprecatedIsNull;
+    code = "deprecated-is-null";
+    name = "Deprecated isNull";
+    description = "Flags `isNull x` and `builtins.isNull x`; the builtin is deprecated in favour of the plain comparison `x == null`.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let mut ancestors: Vec<&SyntaxNode> = Vec::new();
@@ -331,25 +298,14 @@ impl Rule for DeprecatedIsNull {
     }
 }
 
-pub struct ManualOptional;
 
-impl Rule for ManualOptional {
-    fn code(&self) -> &'static str {
-        "manual-optional"
-    }
-
-    fn name(&self) -> &'static str {
-        "Manual optional"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `if c then [ x ] else [ ]`, `if c then s else \"\"`, and `if c then a else { }` when `lib` is in scope; `lib.optional`, `lib.optionalString`, and `lib.optionalAttrs` say the same thing shorter."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct ManualOptional;
+    code = "manual-optional";
+    name = "Manual optional";
+    description = "Flags `if c then [ x ] else [ ]`, `if c then s else \"\"`, and `if c then a else { }` when `lib` is in scope; `lib.optional`, `lib.optionalString`, and `lib.optionalAttrs` say the same thing shorter.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let mut ancestors: Vec<&SyntaxNode> = Vec::new();
@@ -459,25 +415,14 @@ fn optional_callee_token(model: &SemanticModel<'_>, callee: Expr<'_>) -> Option<
     }
 }
 
-pub struct OptionalListArgument;
 
-impl Rule for OptionalListArgument {
-    fn code(&self) -> &'static str {
-        "optional-list-argument"
-    }
-
-    fn name(&self) -> &'static str {
-        "List argument to optional"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `lib.optional cond [ ... ]`: optional wraps its element in a list, so a literal list argument produces a nested list. `lib.optionals` takes the list directly."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct OptionalListArgument;
+    code = "optional-list-argument";
+    name = "List argument to optional";
+    description = "Flags `lib.optional cond [ ... ]`: optional wraps its element in a list, so a literal list argument produces a nested list. `lib.optionals` takes the list directly.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for node in model.root().descendants() {
             if node.kind() != K::ApplyExpr {
@@ -575,25 +520,14 @@ fn gen_attrs_entry<'a>(model: &SemanticModel<'a>, func: Expr<'a>) -> Option<(&'a
     }
 }
 
-pub struct ManualGenAttrs;
 
-impl Rule for ManualGenAttrs {
-    fn code(&self) -> &'static str {
-        "manual-gen-attrs"
-    }
-
-    fn name(&self) -> &'static str {
-        "Manual genAttrs"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `listToAttrs (map (x: { name = x; value = e; }) xs)` when `lib` is in scope; when every name is the list element itself, `lib.genAttrs xs (x: e)` says the same thing."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct ManualGenAttrs;
+    code = "manual-gen-attrs";
+    name = "Manual genAttrs";
+    description = "Flags `listToAttrs (map (x: { name = x; value = e; }) xs)` when `lib` is in scope; when every name is the list element itself, `lib.genAttrs xs (x: e)` says the same thing.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let mut ancestors: Vec<&SyntaxNode> = Vec::new();
@@ -680,25 +614,14 @@ fn is_lib_remove_suffix(model: &SemanticModel<'_>, callee: Expr<'_>) -> bool {
     }
 }
 
-pub struct ManualFileContents;
 
-impl Rule for ManualFileContents {
-    fn code(&self) -> &'static str {
-        "manual-file-contents"
-    }
-
-    fn name(&self) -> &'static str {
-        "Manual fileContents"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `lib.removeSuffix \"\\n\" (builtins.readFile f)` when `lib` is in scope; nixpkgs defines `lib.fileContents f` as exactly that."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct ManualFileContents;
+    code = "manual-file-contents";
+    name = "Manual fileContents";
+    description = "Flags `lib.removeSuffix \"\\n\" (builtins.readFile f)` when `lib` is in scope; nixpkgs defines `lib.fileContents f` as exactly that.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let mut ancestors: Vec<&SyntaxNode> = Vec::new();

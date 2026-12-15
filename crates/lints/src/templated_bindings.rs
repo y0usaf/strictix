@@ -14,7 +14,6 @@ use crate::lib_helpers::{has_comment, text, walk};
 
 use crate::singleton_attrset::exempt;
 
-pub struct TemplatedBindings;
 
 const MIN: usize = 3;
 
@@ -203,27 +202,14 @@ fn line_span(source: &str, range: TextRange) -> TextRange {
     TextRange::new(start as u32, end as u32)
 }
 
-impl Rule for TemplatedBindings {
-    fn code(&self) -> &'static str {
-        "templated-bindings"
-    }
-
-    fn name(&self) -> &'static str {
-        "Templated bindings"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags bindings of one attribute set or `let` whose values are the same expression but for the binding's own name written as an attribute name or string text, `str = s: {str = s;}; sq = s: {sq = s;};`, which one `lib.genAttrs [\"str\" \"sq\"] (name: s: {${name} = s;})` defines together. When `lib` is in scope, a value fits on one line and nothing in the block holds a comment, the fix writes `inherit (lib.genAttrs [\"a\" \"b\"] (name: ...)) a b;` in the first binding's place and deletes the others. The `min` setting is how many such bindings make a group (3 by default), and `exempt` lists path suffixes it skips. Opt-in."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
+lint_rule! {
+    pub struct TemplatedBindings;
+    code = "templated-bindings";
+    name = "Templated bindings";
+    description = "Flags bindings of one attribute set or `let` whose values are the same expression but for the binding's own name written as an attribute name or string text, `str = s: {str = s;}; sq = s: {sq = s;};`, which one `lib.genAttrs [\"str\" \"sq\"] (name: s: {${name} = s;})` defines together. When `lib` is in scope, a value fits on one line and nothing in the block holds a comment, the fix writes `inherit (lib.genAttrs [\"a\" \"b\"] (name: ...)) a b;` in the first binding's place and deletes the others. The `min` setting is how many such bindings make a group (3 by default), and `exempt` lists path suffixes it skips. Opt-in.";
+    severity = Severity::Warning;
+    default_enabled = false;
+    @
     fn check_file(&self, model: &SemanticModel, config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         if exempt(model, config, self.code()) {
             return;

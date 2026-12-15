@@ -177,7 +177,6 @@ fn inherit_stmt_of<'a>(
     found
 }
 
-pub struct UnknownLibType;
 
 impl UnknownLibType {
         fn check_members(&self, source: &str, segments: &[&SyntaxToken], diags: &mut Vec<Diagnostic>) {
@@ -265,23 +264,13 @@ impl UnknownLibType {
     }
 }
 
-impl Rule for UnknownLibType {
-    fn code(&self) -> &'static str {
-        "unknown-lib-type"
-    }
-
-    fn name(&self) -> &'static str {
-        "Unknown lib.types member"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `lib.types.<name>` where <name> is not a real module-system type: removed ones like types.string, never-existed ones like types.list, and hallucinated members. Fires only when lib/types provably refer to the nixpkgs lib."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct UnknownLibType;
+    code = "unknown-lib-type";
+    name = "Unknown lib.types member";
+    description = "Flags `lib.types.<name>` where <name> is not a real module-system type: removed ones like types.string, never-existed ones like types.list, and hallucinated members. Fires only when lib/types provably refer to the nixpkgs lib.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for (_, members) in lib_type_members(model) {
             self.check_members(model.source(), &members, diags);
@@ -320,25 +309,14 @@ fn lib_type_members<'a>(model: &SemanticModel<'a>) -> Vec<(&'a SyntaxToken, Vec<
     out
 }
 
-pub struct DiscouragedLibType;
 
-impl Rule for DiscouragedLibType {
-    fn code(&self) -> &'static str {
-        "discouraged-lib-type"
-    }
-
-    fn name(&self) -> &'static str {
-        "Discouraged lib.types member"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `types.attrs` and `types.unspecified`. `attrs` merges definitions shallowly and does not discharge `mkIf`/`mkDefault` inside them; nixpkgs recommends `types.attrsOf types.anything`. `unspecified` has no real merge semantics; prefer `types.anything` or a precise type."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct DiscouragedLibType;
+    code = "discouraged-lib-type";
+    name = "Discouraged lib.types member";
+    description = "Flags `types.attrs` and `types.unspecified`. `attrs` merges definitions shallowly and does not discharge `mkIf`/`mkDefault` inside them; nixpkgs recommends `types.attrsOf types.anything`. `unspecified` has no real merge semantics; prefer `types.anything` or a precise type.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for (start, members) in lib_type_members(model) {

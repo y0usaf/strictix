@@ -9,21 +9,14 @@ use strictix_syntax::{ApplyExpr, AstNode, AttrName, Expr, SyntaxKind};
 
 use crate::lib_helpers::{library_member, unparen};
 
-pub struct SingletonOptionals;
 
-impl Rule for SingletonOptionals {
-    fn code(&self) -> &'static str {
-        "singleton-optionals"
-    }
-    fn name(&self) -> &'static str {
-        "Singleton optionals"
-    }
-    fn description(&self) -> &'static str {
-        "Use optional condition value instead of optionals condition [value]. Recognizes conventional lib helpers, direct aliases, inherit (lib), and with lib. Fixes qualified calls while preserving comments and grouping. Bare or aliased callees are reported without a fix because optional may not be in scope. Explicit nested-list elements are excluded to avoid conflicting with optional-list-argument."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
+lint_rule! {
+    pub struct SingletonOptionals;
+    code = "singleton-optionals";
+    name = "Singleton optionals";
+    description = "Use optional condition value instead of optionals condition [value]. Recognizes conventional lib helpers, direct aliases, inherit (lib), and with lib. Fixes qualified calls while preserving comments and grouping. Bare or aliased callees are reported without a fix because optional may not be in scope. Explicit nested-list elements are excluded to avoid conflicting with optional-list-argument.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for call in model.root().descendants().filter_map(ApplyExpr::cast) {
             let Some(Expr::Apply(condition)) = call.func().and_then(unparen) else {

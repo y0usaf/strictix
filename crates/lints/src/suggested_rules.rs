@@ -13,22 +13,14 @@ use strictix_syntax::{
 use crate::lib_helpers::{bool_literal, is_definitely_boolean};
 use crate::schema::unwrap_parens;
 
-pub struct UnnecessaryRec;
 
-impl Rule for UnnecessaryRec {
-    fn code(&self) -> &'static str {
-        "unnecessary-rec"
-    }
-    fn name(&self) -> &'static str {
-        "Unnecessary rec"
-    }
-    fn description(&self) -> &'static str {
-        "Flags `rec` attrsets whose attributes never reference attributes from the same set. The `rec` keyword is unnecessary and can be removed."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct UnnecessaryRec;
+    code = "unnecessary-rec";
+    name = "Unnecessary rec";
+    description = "Flags `rec` attrsets whose attributes never reference attributes from the same set. The `rec` keyword is unnecessary and can be removed.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for node in model
             .root()
@@ -70,22 +62,14 @@ impl Rule for UnnecessaryRec {
     }
 }
 
-pub struct UnusedRecBinding;
 
-impl Rule for UnusedRecBinding {
-    fn code(&self) -> &'static str {
-        "unused-rec-binding"
-    }
-    fn name(&self) -> &'static str {
-        "Unused recursive binding"
-    }
-    fn description(&self) -> &'static str {
-        "Flags attributes in a recursive attrset that do not participate in any intra-set reference, when another attribute does. The attribute remains externally observable and is not safe to delete."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct UnusedRecBinding;
+    code = "unused-rec-binding";
+    name = "Unused recursive binding";
+    description = "Flags attributes in a recursive attrset that do not participate in any intra-set reference, when another attribute does. The attribute remains externally observable and is not safe to delete.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for node in model
@@ -158,25 +142,15 @@ impl Rule for UnusedRecBinding {
     }
 }
 
-pub struct AssertFalse;
 
-impl Rule for AssertFalse {
-    fn code(&self) -> &'static str {
-        "assert-false"
-    }
-    fn name(&self) -> &'static str {
-        "Assert always false"
-    }
-    fn description(&self) -> &'static str {
-        "Flags `assert false;` expressions, which always abort when evaluated and can never produce their body."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::AssertExpr)
-    }
-
+lint_rule! {
+    pub struct AssertFalse;
+    code = "assert-false";
+    name = "Assert always false";
+    description = "Flags `assert false;` expressions, which always abort when evaluated and can never produce their body.";
+    severity = Severity::Error;
+    node_kind = Some(K::AssertExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(assertion) = AssertExpr::cast(node) else {
             return;
@@ -196,25 +170,15 @@ impl Rule for AssertFalse {
     }
 }
 
-pub struct LiteralDivisionByZero;
 
-impl Rule for LiteralDivisionByZero {
-    fn code(&self) -> &'static str {
-        "literal-division-by-zero"
-    }
-    fn name(&self) -> &'static str {
-        "Literal division by zero"
-    }
-    fn description(&self) -> &'static str {
-        "Flags division by a literal integer or floating-point zero, which always fails when evaluated."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::BinExpr)
-    }
-
+lint_rule! {
+    pub struct LiteralDivisionByZero;
+    code = "literal-division-by-zero";
+    name = "Literal division by zero";
+    description = "Flags division by a literal integer or floating-point zero, which always fails when evaluated.";
+    severity = Severity::Error;
+    node_kind = Some(K::BinExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(binary) = BinExpr::cast(node) else {
             return;
@@ -242,25 +206,15 @@ impl Rule for LiteralDivisionByZero {
     }
 }
 
-pub struct RedundantBooleanComparison;
 
-impl Rule for RedundantBooleanComparison {
-    fn code(&self) -> &'static str {
-        "redundant-boolean-comparison"
-    }
-    fn name(&self) -> &'static str {
-        "Redundant boolean comparison"
-    }
-    fn description(&self) -> &'static str {
-        "Flags `boolean == true` and equivalent comparisons when the non-literal operand is syntactically guaranteed to be boolean."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-    fn node_kind(&self) -> Option<K> {
-        Some(K::BinExpr)
-    }
-
+lint_rule! {
+    pub struct RedundantBooleanComparison;
+    code = "redundant-boolean-comparison";
+    name = "Redundant boolean comparison";
+    description = "Flags `boolean == true` and equivalent comparisons when the non-literal operand is syntactically guaranteed to be boolean.";
+    severity = Severity::Warning;
+    node_kind = Some(K::BinExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(binary) = BinExpr::cast(node) else {
             return;
@@ -299,22 +253,14 @@ impl Rule for RedundantBooleanComparison {
     }
 }
 
-pub struct DuplicateLiteralListItem;
 
-impl Rule for DuplicateLiteralListItem {
-    fn code(&self) -> &'static str {
-        "duplicate-literal-list-item"
-    }
-    fn name(&self) -> &'static str {
-        "Duplicate literal list item"
-    }
-    fn description(&self) -> &'static str {
-        "Flags a repeated string, boolean, or null literal in one list — usually a copy-paste slip in an imports or package list. Numeric literals are exempt (coordinate and dimension vectors repeat them legitimately), as is every list of a generator syntax tree (the argument of a `generators.<language>.render` call, where a symbol or word repeats as often as the generated code uses it); duplicates may still be intentional, so the rule is warning-only and offers no fix."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct DuplicateLiteralListItem;
+    code = "duplicate-literal-list-item";
+    name = "Duplicate literal list item";
+    description = "Flags a repeated string, boolean, or null literal in one list — usually a copy-paste slip in an imports or package list. Numeric literals are exempt (coordinate and dimension vectors repeat them legitimately), as is every list of a generator syntax tree (the argument of a `generators.<language>.render` call, where a symbol or word repeats as often as the generated code uses it); duplicates may still be intentional, so the rule is warning-only and offers no fix.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let trees = tree_ranges(model);
         for node in model.root().descendants() {

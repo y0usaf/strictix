@@ -130,21 +130,14 @@ fn join_cow_path(path: &[Cow<'_, str>]) -> String {
     out
 }
 
-pub struct DuplicateAttribute;
 
-impl Rule for DuplicateAttribute {
-    fn code(&self) -> &'static str {
-        "duplicate-attribute"
-    }
-    fn name(&self) -> &'static str {
-        "Duplicate attribute"
-    }
-    fn description(&self) -> &'static str {
-        "Flags an attribute path defined more than once inside one attrset, rec attrset, or let-bindings section — Nix rejects it with `attribute '...' already defined`, and the recovering parser accepts it silently."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
+lint_rule! {
+    pub struct DuplicateAttribute;
+    code = "duplicate-attribute";
+    name = "Duplicate attribute";
+    description = "Flags an attribute path defined more than once inside one attrset, rec attrset, or let-bindings section — Nix rejects it with `attribute '...' already defined`, and the recovering parser accepts it silently.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for node in model.root().descendants() {

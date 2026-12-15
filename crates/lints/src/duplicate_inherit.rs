@@ -6,22 +6,14 @@ use strictix_core::{
 };
 use strictix_syntax::{AstNode, AttrItem, AttrsetExpr, LetExpr, SyntaxKind as K};
 
-pub struct DuplicateInherit;
 
-impl Rule for DuplicateInherit {
-    fn code(&self) -> &'static str {
-        "duplicate-inherit"
-    }
-    fn name(&self) -> &'static str {
-        "Duplicate inherit"
-    }
-    fn description(&self) -> &'static str {
-        "Flags an attribute inherited more than once in one attrset or let-binding section."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct DuplicateInherit;
+    code = "duplicate-inherit";
+    name = "Duplicate inherit";
+    description = "Flags an attribute inherited more than once in one attrset or let-binding section.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for node in model.root().descendants() {
             match node.kind() {

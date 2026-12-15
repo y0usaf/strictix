@@ -386,29 +386,15 @@ pub(crate) fn display(path: &[String]) -> String {
         .join(".")
 }
 
-pub struct NeverEnabledOption;
 
-impl Rule for NeverEnabledOption {
-    fn code(&self) -> &'static str {
-        "never-enabled-option"
-    }
-
-    fn name(&self) -> &'static str {
-        "Never-enabled option"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags enable options (`mkEnableOption`, or `mkOption` of type bool defaulting to false) that no file in the linted project ever defines, so everything gated on them is dead. Any definition of the option or a parent attrset, through `config`, `mkIf`/`mkMerge`/`mkDefault`, counts; dynamic segments and `inherit` that could reach it count as set. Opt-in, and only meaningful when the whole project is linted in one run."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
+lint_rule! {
+    pub struct NeverEnabledOption;
+    code = "never-enabled-option";
+    name = "Never-enabled option";
+    description = "Flags enable options (`mkEnableOption`, or `mkOption` of type bool defaulting to false) that no file in the linted project ever defines, so everything gated on them is dead. Any definition of the option or a parent attrset, through `config`, `mkIf`/`mkMerge`/`mkDefault`, counts; dynamic segments and `inherit` that could reach it count as set. Opt-in, and only meaningful when the whole project is linted in one run.";
+    severity = Severity::Warning;
+    default_enabled = false;
+    @
     fn check_file_project(
         &self,
         model: &SemanticModel,

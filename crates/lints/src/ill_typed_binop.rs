@@ -7,29 +7,15 @@ use strictix_syntax::{AstNode, BinExpr, Expr, SyntaxKind, SyntaxNode};
 
 use crate::lib_helpers::decode_escapes;
 
-pub struct IllTypedBinop;
 
-impl Rule for IllTypedBinop {
-    fn code(&self) -> &'static str {
-        "ill-typed-binop"
-    }
-
-    fn name(&self) -> &'static str {
-        "Ill-typed binary operator"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a binary operator applied to statically ill-typed literal operands. Nix has no overloading or truthiness, so such an operation always fails — and because evaluation is lazy the error hides until forced."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(SyntaxKind::BinExpr)
-    }
-
+lint_rule! {
+    pub struct IllTypedBinop;
+    code = "ill-typed-binop";
+    name = "Ill-typed binary operator";
+    description = "Flags a binary operator applied to statically ill-typed literal operands. Nix has no overloading or truthiness, so such an operation always fails — and because evaluation is lazy the error hides until forced.";
+    severity = Severity::Error;
+    node_kind = Some(SyntaxKind::BinExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(bin_expr) = BinExpr::cast(node) else {
             return;

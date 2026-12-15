@@ -10,22 +10,14 @@ use strictix_syntax::{
 
 use crate::static_binding;
 
-pub struct DuplicateListToAttrsName;
 
-impl Rule for DuplicateListToAttrsName {
-    fn code(&self) -> &'static str {
-        "duplicate-list-to-attrs-name"
-    }
-    fn name(&self) -> &'static str {
-        "Duplicate listToAttrs name"
-    }
-    fn description(&self) -> &'static str {
-        "Flags duplicate literal name fields in listToAttrs lists; listToAttrs keeps the first occurrence."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct DuplicateListToAttrsName;
+    code = "duplicate-list-to-attrs-name";
+    name = "Duplicate listToAttrs name";
+    description = "Flags duplicate literal name fields in listToAttrs lists; listToAttrs keeps the first occurrence.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for node in model.root().descendants() {

@@ -12,7 +12,6 @@ use strictix_syntax::{
 
 use crate::lib_helpers::{text, walk};
 
-pub struct SingletonAttrset;
 
 fn link<'a>(binding: Binding<'a>, source: &str) -> Option<Binding<'a>> {
     let Some(Expr::Attrset(set)) = binding.value() else {
@@ -138,27 +137,14 @@ pub(crate) fn exempt(model: &SemanticModel<'_>, config: &LintConfig, code: &str)
         .any(|suffix| path.ends_with(suffix))
 }
 
-impl Rule for SingletonAttrset {
-    fn code(&self) -> &'static str {
-        "singleton-attrset"
-    }
-
-    fn name(&self) -> &'static str {
-        "Singleton attribute set"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a binding of an attribute set whose value is a set of exactly one binding written over several lines, `x = {\n  y = v;\n};`, and rewrites the chain of such sets into one attribute path, `x.y = v;`, which Nix evaluates to the same value. A `let` binding, a binding of a `rec` set, a binding whose set has another binding starting with the same name (so `repeated-keys` keeps its grouping), a set on one line, a set holding an `inherit` and a comment the rewrite would drop are left alone. A finding inside another's rewrite has no fix until that one is applied. The `exempt` setting lists path suffixes it skips. Opt-in."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
+lint_rule! {
+    pub struct SingletonAttrset;
+    code = "singleton-attrset";
+    name = "Singleton attribute set";
+    description = "Flags a binding of an attribute set whose value is a set of exactly one binding written over several lines, `x = {\n  y = v;\n};`, and rewrites the chain of such sets into one attribute path, `x.y = v;`, which Nix evaluates to the same value. A `let` binding, a binding of a `rec` set, a binding whose set has another binding starting with the same name (so `repeated-keys` keeps its grouping), a set on one line, a set holding an `inherit` and a comment the rewrite would drop are left alone. A finding inside another's rewrite has no fix until that one is applied. The `exempt` setting lists path suffixes it skips. Opt-in.";
+    severity = Severity::Warning;
+    default_enabled = false;
+    @
     fn check_file(&self, model: &SemanticModel, config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         if exempt(model, config, self.code()) {
             return;

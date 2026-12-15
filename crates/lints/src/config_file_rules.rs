@@ -405,25 +405,14 @@ pub(crate) fn relative(from: &Path, to: &Path) -> PathBuf {
     out
 }
 
-pub struct MaskedGenerator;
 
-impl Rule for MaskedGenerator {
-    fn code(&self) -> &'static str {
-        "masked-generator"
-    }
-
-    fn name(&self) -> &'static str {
-        "Masked generator"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a file entry (an attribute named like a path, e.g. `files.\".config/app/settings.ini\"` or `environment.etc.\"foo.conf\"`) whose `text` or `source` is set in one definition while another definition anywhere in the project sets its `generator` or `value`. Module systems such as manzil and home-manager derive `text` from `generator`/`value` with `mkDefault`, so the explicit text wins and the generated file is silently replaced. Paths are compared project-wide with `config.` stripped, through `mkIf`/`mkMerge`/`mkDefault`/`mkAfter`/`mkBefore`/`mkForce` and nested attrsets; dynamic segments match by source text."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct MaskedGenerator;
+    code = "masked-generator";
+    name = "Masked generator";
+    description = "Flags a file entry (an attribute named like a path, e.g. `files.\".config/app/settings.ini\"` or `environment.etc.\"foo.conf\"`) whose `text` or `source` is set in one definition while another definition anywhere in the project sets its `generator` or `value`. Module systems such as manzil and home-manager derive `text` from `generator`/`value` with `mkDefault`, so the explicit text wins and the generated file is silently replaced. Paths are compared project-wide with `config.` stripped, through `mkIf`/`mkMerge`/`mkDefault`/`mkAfter`/`mkBefore`/`mkForce` and nested attrsets; dynamic segments match by source text.";
+    severity = Severity::Warning;
+    @
     fn check_file_project(
         &self,
         model: &SemanticModel,
@@ -688,25 +677,14 @@ pub(crate) fn file_texts<'a>(
     is_file_name(&name).then_some((name, texts))
 }
 
-pub struct HandWrittenConfig;
 
-impl Rule for HandWrittenConfig {
-    fn code(&self) -> &'static str {
-        "hand-written-config"
-    }
-
-    fn name(&self) -> &'static str {
-        "Hand-written config"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a file entry's `text` written as an indented string that parses entirely as the format its name declares: `.ini` (and `.list`/`.conf`/`.desktop` bodies) made only of `[section]` headers and `key=value` lines with no comments or duplicate keys, or `.json` bodies that parse as a JSON object with each interpolation treated as an opaque scalar. Such text is a Nix value spelled by hand; generate it with `lib.generators.toINI {}`, `builtins.toJSON` or `pkgs.formats.*` instead. The fix replaces the string with the equivalent generator call, withheld when it could change the text's meaning (INI without `lib` in scope, `''` escapes, interpolated section or key names; JSON floats, exponents, duplicate keys, inexpressible control characters, or whole-value interpolations other than `${builtins.toJSON e}`)."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct HandWrittenConfig;
+    code = "hand-written-config";
+    name = "Hand-written config";
+    description = "Flags a file entry's `text` written as an indented string that parses entirely as the format its name declares: `.ini` (and `.list`/`.conf`/`.desktop` bodies) made only of `[section]` headers and `key=value` lines with no comments or duplicate keys, or `.json` bodies that parse as a JSON object with each interpolation treated as an opaque scalar. Such text is a Nix value spelled by hand; generate it with `lib.generators.toINI {}`, `builtins.toJSON` or `pkgs.formats.*` instead. The fix replaces the string with the equivalent generator call, withheld when it could change the text's meaning (INI without `lib` in scope, `''` escapes, interpolated section or key names; JSON floats, exponents, duplicate keys, inexpressible control characters, or whole-value interpolations other than `${builtins.toJSON e}`).";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for node in model.root().descendants() {
@@ -832,25 +810,14 @@ fn normalize(path: &Path) -> PathBuf {
     out
 }
 
-pub struct HandMaintainedDataFile;
 
-impl Rule for HandMaintainedDataFile {
-    fn code(&self) -> &'static str {
-        "hand-maintained-data-file"
-    }
-
-    fn name(&self) -> &'static str {
-        "Hand-maintained data file"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a literal relative path to a `.json`, `.toml`, `.yaml` or `.yml` file that is read as data (`lib.importJSON`, `lib.importTOML`, `builtins.fromJSON (builtins.readFile ./x.json)`, `builtins.fromTOML (builtins.readFile ./x.toml)`) or installed as a file entry's `source` (e.g. `environment.etc.\"x.json\".source`). Data kept by hand in a serialisation format is better kept as a `.nix` value and serialised by a generator where a file is needed. Interpolated paths, lock files (names containing `lock`) and paths under the config's `generated` prefixes are skipped. Report only."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct HandMaintainedDataFile;
+    code = "hand-maintained-data-file";
+    name = "Hand-maintained data file";
+    description = "Flags a literal relative path to a `.json`, `.toml`, `.yaml` or `.yml` file that is read as data (`lib.importJSON`, `lib.importTOML`, `builtins.fromJSON (builtins.readFile ./x.json)`, `builtins.fromTOML (builtins.readFile ./x.toml)`) or installed as a file entry's `source` (e.g. `environment.etc.\"x.json\".source`). Data kept by hand in a serialisation format is better kept as a `.nix` value and serialised by a generator where a file is needed. Interpolated paths, lock files (names containing `lock`) and paths under the config's `generated` prefixes are skipped. Report only.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let dir = model.path().and_then(Path::parent).unwrap_or(Path::new(""));

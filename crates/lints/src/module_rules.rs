@@ -94,21 +94,14 @@ fn root_module<'a>(model: &SemanticModel<'a>) -> Option<Module<'a>> {
     }
 }
 
-pub struct MixedModuleSyntax;
 
-impl Rule for MixedModuleSyntax {
-    fn code(&self) -> &'static str {
-        "mixed-module-syntax"
-    }
-    fn name(&self) -> &'static str {
-        "Mixed module syntax"
-    }
-    fn description(&self) -> &'static str {
-        "Flags ordinary option definitions beside an explicit config or options section in a root module. Module context requires imports or conventional module formals with explicit sections. Module metadata is allowed; ambiguous plain data and nested modules are skipped."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
+lint_rule! {
+    pub struct MixedModuleSyntax;
+    code = "mixed-module-syntax";
+    name = "Mixed module syntax";
+    description = "Flags ordinary option definitions beside an explicit config or options section in a root module. Module context requires imports or conventional module formals with explicit sections. Module metadata is allowed; ambiguous plain data and nested modules are skipped.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let Some(module) = root_module(model) else {
             return;
@@ -148,21 +141,14 @@ impl Rule for MixedModuleSyntax {
     }
 }
 
-pub struct ConfigDependentImports;
 
-impl Rule for ConfigDependentImports {
-    fn code(&self) -> &'static str {
-        "config-dependent-imports"
-    }
-    fn name(&self) -> &'static str {
-        "Config-dependent imports"
-    }
-    fn description(&self) -> &'static str {
-        "Flags root module imports that demand the module config argument to select their list or paths. Follows local aliases and recognized optional/optionals calls, while skipping unknown calls, deferred module bodies, and branches not known to execute. No automatic fix."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
+lint_rule! {
+    pub struct ConfigDependentImports;
+    code = "config-dependent-imports";
+    name = "Config-dependent imports";
+    description = "Flags root module imports that demand the module config argument to select their list or paths. Follows local aliases and recognized optional/optionals calls, while skipping unknown calls, deferred module bodies, and branches not known to execute. No automatic fix.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let Some(module) = root_module(model) else {
             return;
@@ -315,7 +301,6 @@ fn demanded_config(
     }
 }
 
-pub struct RedundantPriority;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum PriorityKind {
@@ -363,23 +348,13 @@ fn priority_call<'a>(
     None
 }
 
-impl Rule for RedundantPriority {
-    fn code(&self) -> &'static str {
-        "redundant-priority"
-    }
-
-    fn name(&self) -> &'static str {
-        "Redundant or conflicting module priority"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags nested NixOS module priority wrappers (`lib.mkDefault`, `lib.mkForce`, `lib.mkOptionDefault`, `lib.mkOverride`) and conflicting priorities on the same option path within a `lib.mkMerge` list."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct RedundantPriority;
+    code = "redundant-priority";
+    name = "Redundant or conflicting module priority";
+    description = "Flags nested NixOS module priority wrappers (`lib.mkDefault`, `lib.mkForce`, `lib.mkOptionDefault`, `lib.mkOverride`) and conflicting priorities on the same option path within a `lib.mkMerge` list.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for node in model.root().descendants() {
             if node.kind() != strictix_syntax::SyntaxKind::ApplyExpr {

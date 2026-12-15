@@ -11,29 +11,15 @@ use crate::singleton_attrset::exempt;
 
 use crate::lib_helpers::has_comment;
 
-pub struct SingletonList;
 
-impl Rule for SingletonList {
-    fn code(&self) -> &'static str {
-        "singleton-list"
-    }
-
-    fn name(&self) -> &'static str {
-        "Singleton list"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a list of exactly one item written over several lines whose item fits on one line, `[\n  x\n]`, and rewrites it as `[x]`. A list holding a comment is left alone. The `exempt` setting lists path suffixes it skips. Opt-in."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
+lint_rule! {
+    pub struct SingletonList;
+    code = "singleton-list";
+    name = "Singleton list";
+    description = "Flags a list of exactly one item written over several lines whose item fits on one line, `[\n  x\n]`, and rewrites it as `[x]`. A list holding a comment is left alone. The `exempt` setting lists path suffixes it skips. Opt-in.";
+    severity = Severity::Warning;
+    default_enabled = false;
+    @
     fn check_file(&self, model: &SemanticModel, config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         if exempt(model, config, self.code()) {
             return;

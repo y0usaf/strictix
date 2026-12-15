@@ -6,21 +6,14 @@ use strictix_core::{
 };
 use strictix_syntax::{ApplyExpr, AstNode, AttrItem, AttrName, Expr};
 
-pub struct BuiltinArgumentType;
 
-impl Rule for BuiltinArgumentType {
-    fn code(&self) -> &'static str {
-        "builtin-argument-type"
-    }
-    fn name(&self) -> &'static str {
-        "Builtin argument type"
-    }
-    fn description(&self) -> &'static str {
-        "Flags literal arguments whose type cannot satisfy a builtin's argument contract."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
+lint_rule! {
+    pub struct BuiltinArgumentType;
+    code = "builtin-argument-type";
+    name = "Builtin argument type";
+    description = "Flags literal arguments whose type cannot satisfy a builtin's argument contract.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         for node in model.root().descendants() {

@@ -185,7 +185,6 @@ fn with_removed_first(model: &SemanticModel<'_>, config: &LintConfig, site: usiz
         && with_removal_fix(model, site).is_some()
 }
 
-pub struct DeprecatedPackageAlias;
 
 impl DeprecatedPackageAlias {
     fn diagnostic(&self, old: &str, new: &str, range: TextRange) -> Diagnostic {
@@ -466,23 +465,13 @@ impl DeprecatedPackageAlias {
         }
     }
 }
-impl Rule for DeprecatedPackageAlias {
-    fn code(&self) -> &'static str {
-        CODE
-    }
-
-    fn name(&self) -> &'static str {
-        "Deprecated package alias"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a nixpkgs attribute that nixpkgs keeps only as a warning alias for a renamed package, such as `xorg.libX11` for `libx11`, which makes every evaluation that reaches it print `evaluation warning: The xorg package set has been deprecated`. The renames come from the `warnAlias`/`warnOnInstantiate` definitions in nixpkgs' `pkgs/top-level/aliases.nix`, read by `nix run .#nixpkgs-renames` from the nixpkgs strictix is locked to; an alias whose message is not a plain `'OLD' has been renamed to 'NEW'` is left alone. An alias is fixed only on a receiver known to be nixpkgs: a name in the `sets` setting (default `pkgs`, `final`, `prev`) or a path ending in `nixpkgs.legacyPackages.SYSTEM`, where the head is not a local `let` or `rec` binding of a literal value, selected from directly (`pkgs.xorg.libX11.dev`, `pkgs.swww`, `nixpkgs.legacyPackages.${system}.swww`) or opened with `with` (`with pkgs; xorg.libX11`, `with pkgs.xorg; libX11`); on any other receiver (`custom.xorg.libX11`, `pkgs.pkgsCross.X.xorg.libX11`, `other.legacyPackages.${system}.xorg.libX11`, `with p; xorg.libX11`) a multi-segment alias is reported without a fix, with help to name a single-identifier receiver in `sets`, and a one-segment alias is left alone. Fix rewrites the selection, `xorg.libX11` under `with pkgs;` to `libx11`, and `libX11` under `with pkgs.xorg;` to `pkgs.libx11`; it is withheld, with help, when the new name is shadowed by a lexical binding, when an interpolated `with` namespace segment would be copied, when the innermost `with` is not the package set but an outer one is, and when `xorg` is a binding of its own (an argument or `let`). A `with` or argument left unused is for `redundant-with` and `unused-formal`."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct DeprecatedPackageAlias;
+    code = CODE;
+    name = "Deprecated package alias";
+    description = "Flags a nixpkgs attribute that nixpkgs keeps only as a warning alias for a renamed package, such as `xorg.libX11` for `libx11`, which makes every evaluation that reaches it print `evaluation warning: The xorg package set has been deprecated`. The renames come from the `warnAlias`/`warnOnInstantiate` definitions in nixpkgs' `pkgs/top-level/aliases.nix`, read by `nix run .#nixpkgs-renames` from the nixpkgs strictix is locked to; an alias whose message is not a plain `'OLD' has been renamed to 'NEW'` is left alone. An alias is fixed only on a receiver known to be nixpkgs: a name in the `sets` setting (default `pkgs`, `final`, `prev`) or a path ending in `nixpkgs.legacyPackages.SYSTEM`, where the head is not a local `let` or `rec` binding of a literal value, selected from directly (`pkgs.xorg.libX11.dev`, `pkgs.swww`, `nixpkgs.legacyPackages.${system}.swww`) or opened with `with` (`with pkgs; xorg.libX11`, `with pkgs.xorg; libX11`); on any other receiver (`custom.xorg.libX11`, `pkgs.pkgsCross.X.xorg.libX11`, `other.legacyPackages.${system}.xorg.libX11`, `with p; xorg.libX11`) a multi-segment alias is reported without a fix, with help to name a single-identifier receiver in `sets`, and a one-segment alias is left alone. Fix rewrites the selection, `xorg.libX11` under `with pkgs;` to `libx11`, and `libX11` under `with pkgs.xorg;` to `pkgs.libx11`; it is withheld, with help, when the new name is shadowed by a lexical binding, when an interpolated `with` namespace segment would be copied, when the innermost `with` is not the package set but an outer one is, and when `xorg` is a binding of its own (an argument or `let`). A `with` or argument left unused is for `redundant-with` and `unused-formal`.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let configured: Vec<&str> = config.setting_list(CODE, "sets").collect();
         let sets: &[&str] = if configured.is_empty() {

@@ -37,20 +37,13 @@ fn expr_text<'a>(e: Expr<'a>, source: &'a str) -> &'a str {
     e.content_text(source)
 }
 
-pub struct DuplicateFunctionArgument;
-impl Rule for DuplicateFunctionArgument {
-    fn code(&self) -> &'static str {
-        "duplicate-function-argument"
-    }
-    fn name(&self) -> &'static str {
-        "Duplicate function argument"
-    }
-    fn description(&self) -> &'static str {
-        "Flags a function application whose adjacent arguments are identical source expressions. A generator syntax tree (the argument of a `generators.<language>.render` call) is exempt: a constructor takes the same name twice as often as the code does (`name = name`)."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
+lint_rule! {
+    pub struct DuplicateFunctionArgument;
+    code = "duplicate-function-argument";
+    name = "Duplicate function argument";
+    description = "Flags a function application whose adjacent arguments are identical source expressions. A generator syntax tree (the argument of a `generators.<language>.render` call) is exempt: a constructor takes the same name twice as often as the code does (`name = name`).";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, m: &SemanticModel, _: &LintConfig, d: &mut Vec<Diagnostic>) {
         let trees = crate::suggested_rules::tree_ranges(m);
         let s = m.source();
@@ -81,20 +74,13 @@ impl Rule for DuplicateFunctionArgument {
     }
 }
 
-pub struct UnreachableBranch;
-impl Rule for UnreachableBranch {
-    fn code(&self) -> &'static str {
-        "unreachable-branch"
-    }
-    fn name(&self) -> &'static str {
-        "Unreachable branch"
-    }
-    fn description(&self) -> &'static str {
-        "Flags the branch of an if-expression that a literal condition can never evaluate."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
+lint_rule! {
+    pub struct UnreachableBranch;
+    code = "unreachable-branch";
+    name = "Unreachable branch";
+    description = "Flags the branch of an if-expression that a literal condition can never evaluate.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, m: &SemanticModel, _: &LintConfig, d: &mut Vec<Diagnostic>) {
         let s = m.source();
         for n in nodes(m.root(), SyntaxKind::IfExpr) {
@@ -119,20 +105,13 @@ impl Rule for UnreachableBranch {
     }
 }
 
-pub struct UnsafeWithShadowing;
-impl Rule for UnsafeWithShadowing {
-    fn code(&self) -> &'static str {
-        "unsafe-with-shadowing"
-    }
-    fn name(&self) -> &'static str {
-        "Unsafe with shadowing"
-    }
-    fn description(&self) -> &'static str {
-        "Flags names resolved through with, because their meaning depends on the runtime attribute set. Fixes a non-nested `with S;` over an identifier or static select chain by removing it and prefixing each with-resolved name with `S.`."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
+lint_rule! {
+    pub struct UnsafeWithShadowing;
+    code = "unsafe-with-shadowing";
+    name = "Unsafe with shadowing";
+    description = "Flags names resolved through with, because their meaning depends on the runtime attribute set. Fixes a non-nested `with S;` over an identifier or static select chain by removing it and prefixing each with-resolved name with `S.`.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, m: &SemanticModel, _: &LintConfig, d: &mut Vec<Diagnostic>) {
         let mut seen = vec![false; m.with_sites().len()];
         for r in m.references() {
@@ -274,20 +253,13 @@ pub(crate) fn with_removal_fix(m: &SemanticModel, site: usize) -> Option<Fix> {
     Some(fix)
 }
 
-pub struct DynamicImport;
-impl Rule for DynamicImport {
-    fn code(&self) -> &'static str {
-        "dynamic-import"
-    }
-    fn name(&self) -> &'static str {
-        "Dynamic import"
-    }
-    fn description(&self) -> &'static str {
-        "Flags imports whose argument is not a static path or string."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
+lint_rule! {
+    pub struct DynamicImport;
+    code = "dynamic-import";
+    name = "Dynamic import";
+    description = "Flags imports whose argument is not a static path or string.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, m: &SemanticModel, _: &LintConfig, d: &mut Vec<Diagnostic>) {
         for site in m.import_sites() {
             let raw =
@@ -311,20 +283,13 @@ impl Rule for DynamicImport {
     }
 }
 
-pub struct ImportInList;
-impl Rule for ImportInList {
-    fn code(&self) -> &'static str {
-        "import-in-list"
-    }
-    fn name(&self) -> &'static str {
-        "Import in list"
-    }
-    fn description(&self) -> &'static str {
-        "Flags a bare import application inside a list, where the imported value is often confused with its path."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
+lint_rule! {
+    pub struct ImportInList;
+    code = "import-in-list";
+    name = "Import in list";
+    description = "Flags a bare import application inside a list, where the imported value is often confused with its path.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, m: &SemanticModel, _: &LintConfig, d: &mut Vec<Diagnostic>) {
         let s = m.source();
         for n in nodes(m.root(), SyntaxKind::ListExpr) {
@@ -349,20 +314,13 @@ impl Rule for ImportInList {
     }
 }
 
-pub struct BuiltinArity;
-impl Rule for BuiltinArity {
-    fn code(&self) -> &'static str {
-        "builtin-arity"
-    }
-    fn name(&self) -> &'static str {
-        "Builtin arity"
-    }
-    fn description(&self) -> &'static str {
-        "Flags extra arguments passed to builtins whose results cannot be functions. Partial applications remain valid."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
+lint_rule! {
+    pub struct BuiltinArity;
+    code = "builtin-arity";
+    name = "Builtin arity";
+    description = "Flags extra arguments passed to builtins whose results cannot be functions. Partial applications remain valid.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, m: &SemanticModel, _: &LintConfig, d: &mut Vec<Diagnostic>) {
         let source = m.source();
         if !source.contains("builtins") {
@@ -447,20 +405,13 @@ fn builtin_arity(name: &str) -> Option<usize> {
     })
 }
 
-pub struct SuspiciousRecursion;
-impl Rule for SuspiciousRecursion {
-    fn code(&self) -> &'static str {
-        "suspicious-recursion"
-    }
-    fn name(&self) -> &'static str {
-        "Suspicious recursion"
-    }
-    fn description(&self) -> &'static str {
-        "Flags a recursive attribute whose value directly references its own name outside a function or data literal."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
+lint_rule! {
+    pub struct SuspiciousRecursion;
+    code = "suspicious-recursion";
+    name = "Suspicious recursion";
+    description = "Flags a recursive attribute whose value directly references its own name outside a function or data literal.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, m: &SemanticModel, _: &LintConfig, d: &mut Vec<Diagnostic>) {
         let s = m.source();
         for n in nodes(m.root(), SyntaxKind::RecAttrsetExpr) {
@@ -493,20 +444,13 @@ impl Rule for SuspiciousRecursion {
     }
 }
 
-pub struct SuspiciousImportArgument;
-impl Rule for SuspiciousImportArgument {
-    fn code(&self) -> &'static str {
-        "suspicious-import-argument"
-    }
-    fn name(&self) -> &'static str {
-        "Suspicious import argument"
-    }
-    fn description(&self) -> &'static str {
-        "Flags imports whose argument is a literal that cannot be a path."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
+lint_rule! {
+    pub struct SuspiciousImportArgument;
+    code = "suspicious-import-argument";
+    name = "Suspicious import argument";
+    description = "Flags imports whose argument is a literal that cannot be a path.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, m: &SemanticModel, _: &LintConfig, d: &mut Vec<Diagnostic>) {
         for site in m.import_sites() {
             let raw =
@@ -621,25 +565,14 @@ fn derivation_builder_name(
     }
 }
 
-pub struct ImportFromDerivation;
 
-impl Rule for ImportFromDerivation {
-    fn code(&self) -> &'static str {
-        "import-from-derivation"
-    }
-
-    fn name(&self) -> &'static str {
-        "Import from derivation"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `import` applied to a derivation-producing call (such as `pkgs.runCommand`, `pkgs.writeText`, `stdenv.mkDerivation`, or `derivation`), which triggers Import-From-Derivation (IFD) and forces a build during evaluation."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct ImportFromDerivation;
+    code = "import-from-derivation";
+    name = "Import from derivation";
+    description = "Flags `import` applied to a derivation-producing call (such as `pkgs.runCommand`, `pkgs.writeText`, `stdenv.mkDerivation`, or `derivation`), which triggers Import-From-Derivation (IFD) and forces a build during evaluation.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, _config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         for site in model.import_sites() {
             let mut apply_node = None;

@@ -12,25 +12,14 @@ use crate::schema::unwrap_parens;
 
 use crate::lib_helpers::static_path;
 
-pub struct MachineLocalDefault;
 
-impl Rule for MachineLocalDefault {
-    fn code(&self) -> &'static str {
-        "machine-local-default"
-    }
-
-    fn name(&self) -> &'static str {
-        "Machine-local option default"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags an option whose `default` is an absolute path under /home, /Users or /root: it evaluates anywhere and only works on the machine that wrote it."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
+lint_rule! {
+    pub struct MachineLocalDefault;
+    code = "machine-local-default";
+    name = "Machine-local option default";
+    description = "Flags an option whose `default` is an absolute path under /home, /Users or /root: it evaluates anywhere and only works on the machine that wrote it.";
+    severity = Severity::Warning;
+    @
     fn check_file(&self, model: &SemanticModel, config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let allowed: Vec<&str> = config.setting_list(self.code(), "allow").collect();

@@ -5,29 +5,15 @@ use strictix_core::diagnostic::{Diagnostic, Severity};
 use strictix_core::rules::Rule;
 use strictix_syntax::TextRange;
 
-pub struct ScatteredDocumentation {}
 
-impl Rule for ScatteredDocumentation {
-    fn code(&self) -> &'static str {
-        "scattered-documentation"
-    }
-
-    fn name(&self) -> &'static str {
-        "Scattered documentation"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a Markdown file other than the project's one document, `file` in `[lint.scattered-documentation]` (default `README.md`), so the project's prose lives in one place and the tree carries no file that only documents a directory. Opt-in."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
+lint_rule! {
+    pub struct ScatteredDocumentation;
+    code = "scattered-documentation";
+    name = "Scattered documentation";
+    description = "Flags a Markdown file other than the project's one document, `file` in `[lint.scattered-documentation]` (default `README.md`), so the project's prose lives in one place and the tree carries no file that only documents a directory. Opt-in.";
+    severity = Severity::Warning;
+    default_enabled = false;
+    @
     fn check_path(
         &self,
         path: &Path,

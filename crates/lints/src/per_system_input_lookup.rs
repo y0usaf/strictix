@@ -34,29 +34,15 @@ fn ident(name: AttrName<'_>, source: &str) -> Option<String> {
     }
 }
 
-pub struct PerSystemInputLookup;
 
-impl Rule for PerSystemInputLookup {
-    fn code(&self) -> &'static str {
-        CODE
-    }
-
-    fn name(&self) -> &'static str {
-        "Per-system input lookup"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `INPUTS.NAME.packages.${SYSTEM}` (also through `.outputs`, and `legacyPackages`), where INPUTS is a name in the `inputs` setting (default `inputs` and `flakeInputs`) and SYSTEM an interpolated `system` or attribute path ending in `.system` (`pkgs.stdenv.hostPlatform.system`): every module repeating the platform lookup for each input it uses. Bind the lookup once, `inputPackages = builtins.mapAttrs (_: input: input.packages.${system} or {}) inputs;`, pass it as a module argument and write `inputPackages.NAME`. With the `argument` setting naming that binding, a `packages` lookup where the name is lexically bound is fixed to `ARGUMENT.NAME`; elsewhere the diagnostic says to take it as an argument first. The fix trusts the setting that the argument maps each input to its packages for the same system."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
+lint_rule! {
+    pub struct PerSystemInputLookup;
+    code = CODE;
+    name = "Per-system input lookup";
+    description = "Flags `INPUTS.NAME.packages.${SYSTEM}` (also through `.outputs`, and `legacyPackages`), where INPUTS is a name in the `inputs` setting (default `inputs` and `flakeInputs`) and SYSTEM an interpolated `system` or attribute path ending in `.system` (`pkgs.stdenv.hostPlatform.system`): every module repeating the platform lookup for each input it uses. Bind the lookup once, `inputPackages = builtins.mapAttrs (_: input: input.packages.${system} or {}) inputs;`, pass it as a module argument and write `inputPackages.NAME`. With the `argument` setting naming that binding, a `packages` lookup where the name is lexically bound is fixed to `ARGUMENT.NAME`; elsewhere the diagnostic says to take it as an argument first. The fix trusts the setting that the argument maps each input to its packages for the same system.";
+    severity = Severity::Warning;
+    default_enabled = false;
+    @
     fn check_file(&self, model: &SemanticModel, config: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let source = model.source();
         let configured: Vec<&str> = config.setting_list(CODE, "inputs").collect();

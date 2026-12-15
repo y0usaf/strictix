@@ -1,3 +1,29 @@
+macro_rules! lint_rule {
+    (
+        $(#[$meta:meta])*
+        $vis:vis struct $name:ident;
+        code = $code:expr;
+        name = $rule_name:expr;
+        description = $description:expr;
+        severity = $severity:expr;
+        $(node_kind = $node_kind:expr;)?
+        $(default_enabled = $default:expr;)?
+        $(@ $($methods:item)*)?
+    ) => {
+        $(#[$meta])*
+        $vis struct $name;
+        impl Rule for $name {
+            fn code(&self) -> &'static str { $code }
+            fn name(&self) -> &'static str { $rule_name }
+            fn description(&self) -> &'static str { $description }
+            fn severity(&self) -> Severity { $severity }
+            $(fn node_kind(&self) -> Option<strictix_syntax::SyntaxKind> { $node_kind })*
+            $(fn default_enabled(&self) -> bool { $default })*
+            $($($methods)*)?
+        }
+    };
+}
+
 pub mod advanced_rules;
 pub mod bare_import_in_list;
 pub mod builtin_argument_type;

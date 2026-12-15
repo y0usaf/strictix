@@ -13,22 +13,14 @@ use strictix_syntax::{
 
 use crate::lib_helpers::resolve_lambda;
 
-pub struct UnexpectedFunctionArgument;
 
-impl Rule for UnexpectedFunctionArgument {
-    fn code(&self) -> &'static str {
-        "unexpected-function-argument"
-    }
-    fn name(&self) -> &'static str {
-        "Unexpected function argument"
-    }
-    fn description(&self) -> &'static str {
-        "Flags statically known attributes passed to a closed pattern function when the pattern does not declare them."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
+lint_rule! {
+    pub struct UnexpectedFunctionArgument;
+    code = "unexpected-function-argument";
+    name = "Unexpected function argument";
+    description = "Flags statically known attributes passed to a closed pattern function when the pattern does not declare them.";
+    severity = Severity::Error;
+    @
     fn check_file(&self, model: &SemanticModel, _: &LintConfig, diags: &mut Vec<Diagnostic>) {
         let root = model.root();
         for node in root

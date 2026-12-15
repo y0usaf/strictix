@@ -13,29 +13,15 @@ use SyntaxKind as K;
 use crate::lib_helpers::{atom_text, bool_literal, is_definitely_boolean};
 use crate::schema::unwrap_parens;
 
-pub struct BooleanIf;
 
-impl Rule for BooleanIf {
-    fn code(&self) -> &'static str {
-        "boolean-if"
-    }
-
-    fn name(&self) -> &'static str {
-        "Boolean if"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags if-expressions that reduce to a boolean expression: `if c then true else false` is `c`, `if c then true else e` is `c || e` (when e is definitely boolean), and identical branches make the if pointless."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(SyntaxKind::IfExpr)
-    }
-
+lint_rule! {
+    pub struct BooleanIf;
+    code = "boolean-if";
+    name = "Boolean if";
+    description = "Flags if-expressions that reduce to a boolean expression: `if c then true else false` is `c`, `if c then true else e` is `c || e` (when e is definitely boolean), and identical branches make the if pointless.";
+    severity = Severity::Warning;
+    node_kind = Some(SyntaxKind::IfExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(if_expr) = IfExpr::cast(node) else {
             return;
@@ -122,29 +108,15 @@ impl Rule for BooleanIf {
     }
 }
 
-pub struct NegationSimplification;
 
-impl Rule for NegationSimplification {
-    fn code(&self) -> &'static str {
-        "negation-simplification"
-    }
-
-    fn name(&self) -> &'static str {
-        "Simplifiable negation"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `!(!x)` (double negation) and negated comparisons — `!(a == b)` is `a != b`, `!(a < b)` is `a >= b` — which flip to a simpler operator with identical semantics."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(SyntaxKind::UnaryExpr)
-    }
-
+lint_rule! {
+    pub struct NegationSimplification;
+    code = "negation-simplification";
+    name = "Simplifiable negation";
+    description = "Flags `!(!x)` (double negation) and negated comparisons — `!(a == b)` is `a != b`, `!(a < b)` is `a >= b` — which flip to a simpler operator with identical semantics.";
+    severity = Severity::Warning;
+    node_kind = Some(SyntaxKind::UnaryExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(unary) = UnaryExpr::cast(node) else {
             return;
@@ -227,29 +199,15 @@ impl Rule for NegationSimplification {
     }
 }
 
-pub struct TrivialLet;
 
-impl Rule for TrivialLet {
-    fn code(&self) -> &'static str {
-        "trivial-let"
-    }
-
-    fn name(&self) -> &'static str {
-        "Trivial let"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a let with exactly one binding whose body is exactly that binding's name: `let x = e; in x` is just `e`."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(SyntaxKind::LetExpr)
-    }
-
+lint_rule! {
+    pub struct TrivialLet;
+    code = "trivial-let";
+    name = "Trivial let";
+    description = "Flags a let with exactly one binding whose body is exactly that binding's name: `let x = e; in x` is just `e`.";
+    severity = Severity::Warning;
+    node_kind = Some(SyntaxKind::LetExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(let_expr) = LetExpr::cast(node) else {
             return;
@@ -302,29 +260,15 @@ impl Rule for TrivialLet {
     }
 }
 
-pub struct ConstantBooleanNot;
 
-impl Rule for ConstantBooleanNot {
-    fn code(&self) -> &'static str {
-        "constant-boolean-not"
-    }
-
-    fn name(&self) -> &'static str {
-        "Constant boolean negation"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags boolean negations with a constant operand: `!true` is `false` and `!false` is `true`."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(SyntaxKind::UnaryExpr)
-    }
-
+lint_rule! {
+    pub struct ConstantBooleanNot;
+    code = "constant-boolean-not";
+    name = "Constant boolean negation";
+    description = "Flags boolean negations with a constant operand: `!true` is `false` and `!false` is `true`.";
+    severity = Severity::Warning;
+    node_kind = Some(SyntaxKind::UnaryExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(unary) = UnaryExpr::cast(node) else {
             return;
@@ -354,29 +298,15 @@ impl Rule for ConstantBooleanNot {
     }
 }
 
-pub struct ConstantBooleanBinop;
 
-impl Rule for ConstantBooleanBinop {
-    fn code(&self) -> &'static str {
-        "constant-boolean-binop"
-    }
-
-    fn name(&self) -> &'static str {
-        "Constant boolean operation"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags `&&` and `||` expressions whose two operands are boolean constants."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(SyntaxKind::BinExpr)
-    }
-
+lint_rule! {
+    pub struct ConstantBooleanBinop;
+    code = "constant-boolean-binop";
+    name = "Constant boolean operation";
+    description = "Flags `&&` and `||` expressions whose two operands are boolean constants.";
+    severity = Severity::Warning;
+    node_kind = Some(SyntaxKind::BinExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(binary) = BinExpr::cast(node) else {
             return;
@@ -412,29 +342,15 @@ impl Rule for ConstantBooleanBinop {
     }
 }
 
-pub struct IdentityLambda;
 
-impl Rule for IdentityLambda {
-    fn code(&self) -> &'static str {
-        "identity-lambda"
-    }
-
-    fn name(&self) -> &'static str {
-        "Identity lambda"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags a lambda that returns its only argument unchanged: `x: x`."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(SyntaxKind::LambdaExpr)
-    }
-
+lint_rule! {
+    pub struct IdentityLambda;
+    code = "identity-lambda";
+    name = "Identity lambda";
+    description = "Flags a lambda that returns its only argument unchanged: `x: x`.";
+    severity = Severity::Warning;
+    node_kind = Some(SyntaxKind::LambdaExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(lambda) = LambdaExpr::cast(node) else {
             return;
@@ -457,29 +373,15 @@ impl Rule for IdentityLambda {
     }
 }
 
-pub struct EmptyAttrsetMerge;
 
-impl Rule for EmptyAttrsetMerge {
-    fn code(&self) -> &'static str {
-        "empty-attrset-merge"
-    }
-
-    fn name(&self) -> &'static str {
-        "Empty attribute-set merge"
-    }
-
-    fn description(&self) -> &'static str {
-        "Flags merges where one operand is an empty attribute set: `{ } // attrs` and `attrs // { }` return the other operand."
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(SyntaxKind::BinExpr)
-    }
-
+lint_rule! {
+    pub struct EmptyAttrsetMerge;
+    code = "empty-attrset-merge";
+    name = "Empty attribute-set merge";
+    description = "Flags merges where one operand is an empty attribute set: `{ } // attrs` and `attrs // { }` return the other operand.";
+    severity = Severity::Warning;
+    node_kind = Some(SyntaxKind::BinExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(binary) = BinExpr::cast(node) else {
             return;

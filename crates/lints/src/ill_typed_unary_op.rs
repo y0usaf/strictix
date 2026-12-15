@@ -4,25 +4,15 @@ use strictix_core::{
 };
 use strictix_syntax::{AstNode, Expr, SyntaxKind, SyntaxNode, UnaryExpr};
 
-pub struct IllTypedUnaryOp;
 
-impl Rule for IllTypedUnaryOp {
-    fn code(&self) -> &'static str {
-        "ill-typed-unary-op"
-    }
-    fn name(&self) -> &'static str {
-        "Ill-typed unary operator"
-    }
-    fn description(&self) -> &'static str {
-        "Flags unary operators applied to statically incompatible literal values."
-    }
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-    fn node_kind(&self) -> Option<SyntaxKind> {
-        Some(SyntaxKind::UnaryExpr)
-    }
-
+lint_rule! {
+    pub struct IllTypedUnaryOp;
+    code = "ill-typed-unary-op";
+    name = "Ill-typed unary operator";
+    description = "Flags unary operators applied to statically incompatible literal values.";
+    severity = Severity::Error;
+    node_kind = Some(SyntaxKind::UnaryExpr);
+    @
     fn check_node(&self, node: &SyntaxNode, source: &str, diags: &mut Vec<Diagnostic>) {
         let Some(unary) = UnaryExpr::cast(node) else {
             return;
