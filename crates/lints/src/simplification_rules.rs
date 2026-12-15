@@ -5,10 +5,13 @@ use strictix_core::{
 };
 use strictix_syntax::{
     AstNode, AttrItem, AttrName, BinExpr, Expr, IfExpr, LambdaExpr, LambdaParam, LetExpr,
-    SyntaxKind, SyntaxNode, TextRange, UnaryExpr,
+    SyntaxKind, SyntaxNode, UnaryExpr,
 };
 
 use SyntaxKind as K;
+
+use crate::lib_helpers::{atom_text, bool_literal, is_definitely_boolean};
+use crate::schema::unwrap_parens;
 
 pub struct BooleanIf;
 
@@ -173,7 +176,7 @@ impl Rule for NegationSimplification {
                     )
                     .with_fix(
                         Fix::new("remove double negation")
-                            .edit(node.content_range(), trimmed_text(inner_operand, source)),
+                            .edit(node.content_range(), inner_operand.content_text(source)),
                     ),
                 );
             }
@@ -203,9 +206,9 @@ impl Rule for NegationSimplification {
                 }
                 let replacement = format!(
                     "({} {} {})",
-                    trimmed_text(lhs, source),
+                    lhs.content_text(source),
                     flipped,
-                    trimmed_text(rhs, source)
+                    rhs.content_text(source)
                 );
                 diags.push(
                     Diagnostic::new(
@@ -293,7 +296,7 @@ impl Rule for TrivialLet {
             )
             .with_fix(
                 Fix::new("replace let with the bound value")
-                    .edit(node.content_range(), trimmed_text(value, source)),
+                    .edit(node.content_range(), value.content_text(source)),
             ),
         );
     }
@@ -527,7 +530,7 @@ fn is_empty_attrset(expr: Expr<'_>) -> bool {
 }
 
 fn splice_operand(expr: Expr<'_>, source: &str) -> String {
-    let text = trimmed_text(expr, source);
+    let text = expr.content_text(source);
     match expr {
         Expr::Bin(_)
         | Expr::If(_)
@@ -539,84 +542,8 @@ fn splice_operand(expr: Expr<'_>, source: &str) -> String {
     }
 }
 
-fn unwrap_parens(mut expr: Expr<'_>) -> Expr<'_> {
-    while let Expr::Paren(paren) = expr {
-        let Some(inner) = paren.expr() else { break };
-        expr = inner;
-    }
-    expr
-}
-
-fn bool_literal(expr: Expr<'_>, source: &str) -> Option<bool> {
-    match unwrap_parens(expr) {
-        Expr::Ident(token) if token.text(source) == "true" => Some(true),
-        Expr::Ident(token) if token.text(source) == "false" => Some(false),
-        _ => None,
-    }
-}
-
-fn is_definitely_boolean(expr: Expr<'_>, source: &str) -> bool {
-    match unwrap_parens(expr) {
-        Expr::Unary(_) | Expr::HasAttr(_) => true,
-        Expr::Bin(binary) => matches!(
-            binary.op(),
-            Some(
-                K::EqEq
-                    | K::Neq
-                    | K::Lt
-                    | K::LtEq
-                    | K::Gt
-                    | K::GtEq
-                    | K::AndAnd
-                    | K::OrOr
-                    | K::Arrow
-            )
-        ),
-        other => bool_literal(other, source).is_some(),
-    }
-}
-
-fn atom_text<'a>(expr: Expr<'a>, source: &'a str) -> Option<&'a str> {
-    match expr {
-        Expr::Ident(t) | Expr::Int(t) => Some(t.text(source)),
-        _ => None,
-    }
-}
-
-fn trimmed_range(expr: Expr<'_>) -> TextRange {
-    match expr {
-        Expr::Ident(t)
-        | Expr::Int(t)
-        | Expr::Float(t)
-        | Expr::Path(t)
-        | Expr::SearchPath(t)
-        | Expr::Uri(t) => t.range(),
-        Expr::Let(e) => e.syntax().content_range(),
-        Expr::With(e) => e.syntax().content_range(),
-        Expr::Assert(e) => e.syntax().content_range(),
-        Expr::If(e) => e.syntax().content_range(),
-        Expr::Attrset(e) => e.syntax().content_range(),
-        Expr::RecAttrset(e) => e.syntax().content_range(),
-        Expr::List(e) => e.syntax().content_range(),
-        Expr::Lambda(e) => e.syntax().content_range(),
-        Expr::Apply(e) => e.syntax().content_range(),
-        Expr::Unary(e) => e.syntax().content_range(),
-        Expr::Bin(e) => e.syntax().content_range(),
-        Expr::Select(e) => e.syntax().content_range(),
-        Expr::HasAttr(e) => e.syntax().content_range(),
-        Expr::String(e) => e.syntax().content_range(),
-        Expr::IndString(e) => e.syntax().content_range(),
-        Expr::Paren(e) => e.syntax().content_range(),
-    }
-}
-
-fn trimmed_text<'s>(expr: Expr<'_>, source: &'s str) -> &'s str {
-    let r = trimmed_range(expr);
-    &source[r.start() as usize..r.end() as usize]
-}
-
 fn operand_text(expr: Expr<'_>, source: &str) -> String {
-    let text = trimmed_text(expr, source);
+    let text = expr.content_text(source);
     match expr {
         Expr::Ident(_)
         | Expr::Int(_)

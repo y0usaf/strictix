@@ -8,6 +8,8 @@ use strictix_syntax::{
     AssertExpr, AstNode, BinExpr, Expr, IfExpr, SyntaxKind, SyntaxNode, TextRange,
 };
 
+use crate::lib_helpers::atom_text;
+
 pub struct ConstantIf;
 
 pub struct ConstantIfBranches;
@@ -198,14 +200,10 @@ impl Rule for Tautology {
         let (Some(lhs), Some(rhs)) = (bin_expr.lhs(), bin_expr.rhs()) else {
             return;
         };
-        let same_kind = matches!(
-            (lhs, rhs),
-            (Expr::Ident(_), Expr::Ident(_)) | (Expr::Int(_), Expr::Int(_))
-        );
         let same_text = atom_text(lhs, source)
             .zip(atom_text(rhs, source))
             .is_some_and(|(l, r)| l == r);
-        if same_kind && same_text {
+        if same_text {
             let fix = match op {
                 K::EqEq => Some(Fix::new("replace with true").edit(node.content_range(), "true")),
                 K::Neq => Some(Fix::new("replace with false").edit(node.content_range(), "false")),
@@ -222,13 +220,6 @@ impl Rule for Tautology {
             }
             diags.push(diag);
         }
-    }
-}
-
-fn atom_text<'a>(expr: Expr<'a>, source: &'a str) -> Option<&'a str> {
-    match expr {
-        Expr::Ident(t) | Expr::Int(t) => Some(t.text(source)),
-        _ => None,
     }
 }
 

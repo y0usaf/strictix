@@ -77,20 +77,18 @@ fn contracts(name: &str) -> &'static [Ty] {
     match name {
         "attrNames" | "attrValues" => &[Attrset],
         "functionArgs" => &[Function],
-        "listToAttrs" => &[List],
-        "map" | "filter" | "all" | "any" => &[Function, List],
+        "listToAttrs" | "concatLists" | "head" | "tail" => &[List],
+        "map" | "filter" | "all" | "any" | "sort" => &[Function, List],
         "removeAttrs" => &[Attrset, List],
         "intersectAttrs" => &[Attrset, Attrset],
         "getAttr" | "hasAttr" => &[String, Attrset],
         "elemAt" => &[List, Int],
         "genList" => &[Function, Int],
-        "concatLists" | "head" | "tail" => &[List],
         "concatStringsSep" => &[String, List],
         "replaceStrings" => &[List, List, String],
         "substring" => &[Int, Int, String],
         "stringLength" | "fromJSON" | "fromTOML" | "toPath" => &[String],
         "match" | "split" => &[String, String],
-        "sort" => &[Function, List],
         _ => &[],
     }
 }
@@ -175,7 +173,6 @@ fn definitely_non_function(expr: Expr<'_>, source: &str) -> bool {
         Expr::Int(_) | Expr::Float(_) | Expr::String(_) | Expr::IndString(_) | Expr::List(_) => {
             true
         }
-        Expr::Ident(_) => false,
         Expr::Attrset(a) => {
             let f = functor_state(a, source);
             !f.callable && !f.allows_unknown

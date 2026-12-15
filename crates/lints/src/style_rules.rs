@@ -11,6 +11,8 @@ use strictix_syntax::{
     TextRange,
 };
 
+use crate::lib_helpers::{walk, walk_tokens};
+
 pub struct EmptyLetIn;
 
 impl Rule for EmptyLetIn {
@@ -1019,27 +1021,5 @@ impl Rule for UnquotedUri {
                 .with_fix(fix),
             );
         });
-    }
-}
-
-fn walk<'a>(
-    node: &'a SyntaxNode,
-    ancestors: &mut Vec<&'a SyntaxNode>,
-    f: &mut impl FnMut(&'a SyntaxNode, &[&'a SyntaxNode]),
-) {
-    f(node, ancestors);
-    ancestors.push(node);
-    for child in node.child_nodes() {
-        walk(child, ancestors, f);
-    }
-    ancestors.pop();
-}
-
-fn walk_tokens<'a>(node: &'a SyntaxNode, f: &mut impl FnMut(&'a SyntaxToken)) {
-    for child in node.children() {
-        match child {
-            NodeOrToken::Token(t) => f(t),
-            NodeOrToken::Node(n) => walk_tokens(n, f),
-        }
     }
 }

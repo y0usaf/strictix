@@ -761,8 +761,15 @@ fn eager_contains(expr: strictix_syntax::Expr<'_>, range: TextRange) -> bool {
             StringPart::Interp(i) => i.expr().is_some_and(|x| eager_contains(x, range)),
         }),
         Expr::Paren(p) => p.expr().is_some_and(|i| eager_contains(i, range)),
-        Expr::Lambda(_) | Expr::List(_) | Expr::Attrset(_) | Expr::RecAttrset(_) => false,
-        Expr::Int(_) | Expr::Float(_) | Expr::Path(_) | Expr::SearchPath(_) | Expr::Uri(_) => false,
+        Expr::Lambda(_)
+        | Expr::List(_)
+        | Expr::Attrset(_)
+        | Expr::RecAttrset(_)
+        | Expr::Int(_)
+        | Expr::Float(_)
+        | Expr::Path(_)
+        | Expr::SearchPath(_)
+        | Expr::Uri(_) => false,
     }
 }
 

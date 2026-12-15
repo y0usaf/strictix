@@ -10,6 +10,9 @@ use strictix_syntax::{
     SyntaxNode, TextRange,
 };
 
+use crate::lib_helpers::{bool_literal, is_definitely_boolean};
+use crate::schema::unwrap_parens;
+
 pub struct UnnecessaryRec;
 
 impl Rule for UnnecessaryRec {
@@ -181,7 +184,7 @@ impl Rule for AssertFalse {
         let Some(condition) = assertion.cond() else {
             return;
         };
-        if !is_bool_literal(condition, source, false) {
+        if bool_literal(condition, source) != Some(false) {
             return;
         }
         diags.push(Diagnostic::new(
@@ -354,47 +357,6 @@ impl DuplicateLiteralListItem {
                 seen.push((key, item.range()));
             }
         }
-    }
-}
-
-fn unwrap_parens(mut expr: Expr<'_>) -> Expr<'_> {
-    while let Expr::Paren(paren) = expr {
-        let Some(inner) = paren.expr() else { break };
-        expr = inner;
-    }
-    expr
-}
-
-fn bool_literal(expr: Expr<'_>, source: &str) -> Option<bool> {
-    match unwrap_parens(expr) {
-        Expr::Ident(token) if token.text(source) == "true" => Some(true),
-        Expr::Ident(token) if token.text(source) == "false" => Some(false),
-        _ => None,
-    }
-}
-
-fn is_bool_literal(expr: Expr<'_>, source: &str, expected: bool) -> bool {
-    bool_literal(expr, source) == Some(expected)
-}
-
-fn is_definitely_boolean(expr: Expr<'_>, source: &str) -> bool {
-    match unwrap_parens(expr) {
-        Expr::Unary(_) | Expr::HasAttr(_) => true,
-        Expr::Bin(binary) => matches!(
-            binary.op(),
-            Some(
-                K::EqEq
-                    | K::Neq
-                    | K::Lt
-                    | K::LtEq
-                    | K::Gt
-                    | K::GtEq
-                    | K::AndAnd
-                    | K::OrOr
-                    | K::Arrow
-            )
-        ),
-        other => bool_literal(other, source).is_some(),
     }
 }
 

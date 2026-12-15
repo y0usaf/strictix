@@ -7,7 +7,7 @@ use strictix_core::{
     semantic::SemanticModel,
 };
 use strictix_syntax::{
-    AstNode, AttrItem, AttrName, Attrpath, Expr, LambdaParam, Root, SelectExpr, StringPart,
+    AstNode, AttrItem, AttrName, Expr, LambdaParam, Root, SelectExpr, StringPart,
     SyntaxKind, TextRange,
 };
 
@@ -145,25 +145,7 @@ fn is_false(expr: Expr<'_>, source: &str) -> bool {
     matches!(expr, Expr::Ident(token) if token.text(source) == "false")
 }
 
-fn static_path(path: Option<Attrpath<'_>>, source: &str) -> Option<Vec<String>> {
-    path?
-        .elements()
-        .map(|element| match element {
-            AttrName::Ident(token) => Some(token.text(source).to_string()),
-            AttrName::Str(string)
-                if !string.parts().any(|p| matches!(p, StringPart::Interp(_))) =>
-            {
-                let range = string.syntax().content_range();
-                let text = &source[range.start() as usize..range.end() as usize];
-                if text.contains('\\') {
-                    return None;
-                }
-                Some(text.strip_prefix('"')?.strip_suffix('"')?.to_string())
-            }
-            AttrName::Str(_) | AttrName::Interp(_) => None,
-        })
-        .collect()
-}
+use crate::lib_helpers::static_path;
 
 pub struct DeadFlakeInput;
 

@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 
 use tree_sitter::Node;
 
-use crate::nix;
+use crate::{children, named, nix};
 
 const NIX_KEYWORDS: [&str; 10] = [
     "assert", "else", "if", "in", "inherit", "let", "or", "rec", "then", "with",
@@ -202,16 +202,6 @@ fn shift(error: &str, by: usize) -> String {
         .and_then(|rest| rest.split_once(':'))
         .and_then(|(line, rest)| Some(format!("line {}:{rest}", line.parse::<usize>().ok()? + by)))
         .unwrap_or_else(|| error.to_owned())
-}
-
-fn named(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut cursor = node.walk();
-    node.named_children(&mut cursor).collect()
-}
-
-fn children(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut cursor = node.walk();
-    node.children(&mut cursor).collect()
 }
 
 fn grouped(node: Node<'_>) -> bool {

@@ -10,6 +10,8 @@ use strictix_syntax::{
     SyntaxKind as K, SyntaxNode, TextRange,
 };
 
+use crate::lib_helpers::{has_comment, text, walk};
+
 use crate::singleton_attrset::exempt;
 
 pub struct TemplatedBindings;
@@ -117,10 +119,6 @@ fn groups<'a>(items: impl Iterator<Item = AttrItem<'a>>, source: &'a str) -> Vec
     groups.into_iter().map(|(_, members)| members).collect()
 }
 
-fn text(source: &str, range: TextRange) -> &str {
-    &source[range.start() as usize..range.end() as usize]
-}
-
 fn binds(node: &SyntaxNode, source: &str, param: &str) -> bool {
     let named = |item: AttrItem<'_>| match item {
         AttrItem::Binding(binding) => binding
@@ -203,26 +201,6 @@ fn line_span(source: &str, range: TextRange) -> TextRange {
         }
     }
     TextRange::new(start as u32, end as u32)
-}
-
-fn has_comment(node: &SyntaxNode) -> bool {
-    node.children().iter().any(|child| match child {
-        NodeOrToken::Token(token) => token.kind() == K::Comment,
-        NodeOrToken::Node(inner) => has_comment(inner),
-    })
-}
-
-fn walk<'a>(
-    node: &'a SyntaxNode,
-    ancestors: &mut Vec<&'a SyntaxNode>,
-    f: &mut impl FnMut(&'a SyntaxNode, &[&'a SyntaxNode]),
-) {
-    f(node, ancestors);
-    ancestors.push(node);
-    for child in node.child_nodes() {
-        walk(child, ancestors, f);
-    }
-    ancestors.pop();
 }
 
 impl Rule for TemplatedBindings {

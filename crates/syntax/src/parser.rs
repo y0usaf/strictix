@@ -400,7 +400,7 @@ impl<'a> Parser<'a> {
         loop {
             match self.current() {
                 K::RBrace => break,
-                K::Ellipsis => self.bump(),
+                K::Ellipsis | K::Comma => self.bump(),
                 K::Ident => {
                     self.bump();
                     if self.current() == K::Question {
@@ -408,7 +408,6 @@ impl<'a> Parser<'a> {
                         self.parse_expr();
                     }
                 }
-                K::Comma => self.bump(),
                 _ => self.loop_error(),
             }
         }
@@ -559,8 +558,7 @@ impl<'a> Parser<'a> {
         self.bump();
         loop {
             match self.current() {
-                K::RBracket => break,
-                K::Eof => break,
+                K::RBracket | K::Eof => break,
                 _ if can_start_expr(self.current()) => self.parse_select(),
                 _ => self.loop_error(),
             }

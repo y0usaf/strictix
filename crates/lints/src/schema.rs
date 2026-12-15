@@ -71,10 +71,7 @@ fn fnv1a(bytes: &[u8]) -> u64 {
     hash
 }
 
-fn cache_file_for(schema: &Path) -> PathBuf {
-    let hash = std::fs::read(schema)
-        .map(|bytes| fnv1a(&bytes))
-        .unwrap_or(0);
+fn cache_file_for(hash: u64) -> PathBuf {
     std::env::temp_dir()
         .join("strictix-cache")
         .join(format!("{hash:016x}.paths"))
@@ -140,8 +137,8 @@ fn parse_schema(path: &Path) -> Result<HashMap<String, String>, String> {
 }
 
 fn load_schema(path: &Path) -> Schema {
-    let cache = cache_file_for(path);
     let hash = std::fs::read(path).map(|b| fnv1a(&b)).unwrap_or(0);
+    let cache = cache_file_for(hash);
     if let Some(options) = read_cache(&cache, hash) {
         return Ok(OptionsSchema::new(options));
     }
@@ -229,18 +226,7 @@ fn select_chain<'a>(
 
 const MODULE_FORMALS: [&str; 4] = ["config", "lib", "pkgs", "options"];
 
-const RESERVED_HEADS: [&str; 5] = ["imports", "options", "_module", "disabledModules", "key"];
-
-pub(crate) fn unwrap_parens(expr: Expr<'_>) -> Expr<'_> {
-    let mut current = expr;
-    while let Expr::Paren(paren) = current {
-        match paren.expr() {
-            Some(inner) => current = inner,
-            None => break,
-        }
-    }
-    current
-}
+pub(crate) use crate::lib_helpers::{unwrap_parens, RESERVED_HEADS};
 
 pub(crate) fn static_segments(path: Attrpath<'_>, source: &str) -> Option<Vec<String>> {
     let mut segments = Vec::new();
@@ -535,33 +521,6 @@ impl LitKind {
     }
 }
 
-fn trimmed_range(expr: Expr<'_>) -> TextRange {
-    match expr {
-        Expr::Ident(t)
-        | Expr::Int(t)
-        | Expr::Float(t)
-        | Expr::Path(t)
-        | Expr::SearchPath(t)
-        | Expr::Uri(t) => t.range(),
-        Expr::Let(e) => e.syntax().content_range(),
-        Expr::With(e) => e.syntax().content_range(),
-        Expr::Assert(e) => e.syntax().content_range(),
-        Expr::If(e) => e.syntax().content_range(),
-        Expr::Attrset(e) => e.syntax().content_range(),
-        Expr::RecAttrset(e) => e.syntax().content_range(),
-        Expr::List(e) => e.syntax().content_range(),
-        Expr::Lambda(e) => e.syntax().content_range(),
-        Expr::Apply(e) => e.syntax().content_range(),
-        Expr::Unary(e) => e.syntax().content_range(),
-        Expr::Bin(e) => e.syntax().content_range(),
-        Expr::Select(e) => e.syntax().content_range(),
-        Expr::HasAttr(e) => e.syntax().content_range(),
-        Expr::String(e) => e.syntax().content_range(),
-        Expr::IndString(e) => e.syntax().content_range(),
-        Expr::Paren(e) => e.syntax().content_range(),
-    }
-}
-
 fn literal_kind(model: &SemanticModel<'_>, value: Expr<'_>) -> Option<LitKind> {
     match value {
         Expr::Int(_) => Some(LitKind::Int),
@@ -804,7 +763,7 @@ impl Rule for OptionTypeMismatch {
                             ty,
                             kind.name()
                         ),
-                        trimmed_range(write.value),
+                        write.value.content_range(),
                     )
                     .with_help(format!(
                         "options.json declares '{}' with type '{}'",
@@ -828,7 +787,7 @@ impl Rule for OptionTypeMismatch {
                             "option '{}' literal {} is out of range; expected between {} and {} (both inclusive)",
                             write.path, value, min, max
                         ),
-                        trimmed_range(write.value),
+                        write.value.content_range(),
                     )
                     .with_help(format!(
                         "options.json declares '{}' with type '{}'",

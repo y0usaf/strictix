@@ -5,8 +5,11 @@ use strictix_core::{
     rules::Rule,
 };
 use strictix_syntax::{
-    AstNode, AttrItem, AttrName, AttrsetExpr, BinExpr, Expr, StringPart, SyntaxKind, SyntaxNode,
+    AstNode, AttrItem, AttrsetExpr, BinExpr, Expr, SyntaxKind, SyntaxNode,
 };
+
+use crate::lib_helpers::static_path;
+use crate::schema::unwrap_parens;
 
 pub struct ShallowMergeOverwrite;
 
@@ -80,7 +83,7 @@ fn literal_shape(expr: Expr<'_>, source: &str) -> Option<Shape> {
         let AttrItem::Binding(binding) = item else {
             return None;
         };
-        let path = static_path(binding.attrpath()?, source)?;
+        let path = static_path(Some(binding.attrpath()?), source)?;
         let first = path.first()?.clone();
         let children = if let Some(child) = path.get(1) {
             Some(BTreeSet::from([child.clone()]))
@@ -107,35 +110,8 @@ fn immediate_keys(set: AttrsetExpr<'_>, source: &str) -> Option<BTreeSet<String>
         let AttrItem::Binding(binding) = item else {
             return None;
         };
-        let path = static_path(binding.attrpath()?, source)?;
+        let path = static_path(Some(binding.attrpath()?), source)?;
         keys.insert(path.first()?.clone());
     }
     Some(keys)
-}
-
-fn unwrap_parens(mut expr: Expr<'_>) -> Expr<'_> {
-    while let Expr::Paren(paren) = expr {
-        let Some(inner) = paren.expr() else { break };
-        expr = inner;
-    }
-    expr
-}
-
-fn static_path(path: strictix_syntax::Attrpath<'_>, source: &str) -> Option<Vec<String>> {
-    path.elements()
-        .map(|element| match element {
-            AttrName::Ident(token) => Some(token.text(source).to_string()),
-            AttrName::Str(string)
-                if !string.parts().any(|p| matches!(p, StringPart::Interp(_))) =>
-            {
-                let range = string.syntax().content_range();
-                let text = &source[range.start() as usize..range.end() as usize];
-                if text.contains('\\') {
-                    return None;
-                }
-                Some(text.strip_prefix('"')?.strip_suffix('"')?.to_string())
-            }
-            AttrName::Str(_) | AttrName::Interp(_) => None,
-        })
-        .collect()
 }

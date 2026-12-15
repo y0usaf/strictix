@@ -9,6 +9,8 @@ use strictix_syntax::{
     TextRange,
 };
 
+use crate::lib_helpers::attrset_of;
+
 use crate::config_file_rules::relative;
 
 const CODE: &str = "repeated-dynamic-path";
@@ -17,10 +19,6 @@ const MIN_MODULES: usize = 4;
 struct Site {
     file: usize,
     range: TextRange,
-}
-
-fn normalized(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn dynamic(name: AttrName<'_>, source: &str) -> Option<String> {
@@ -46,15 +44,6 @@ fn segment(name: AttrName<'_>, source: &str) -> String {
         AttrName::Ident(token) => token.text(source).to_owned(),
         AttrName::Str(string) => string.syntax().text(source).to_owned(),
         AttrName::Interp(interp) => normalized(interp.syntax().text(source)),
-    }
-}
-
-fn attrset_of(value: Expr<'_>) -> Option<AttrsetExpr<'_>> {
-    match value {
-        Expr::Paren(paren) => paren.expr().and_then(attrset_of),
-        Expr::Attrset(set) => Some(set),
-        Expr::RecAttrset(set) => set.attrset(),
-        _ => None,
     }
 }
 
@@ -186,6 +175,7 @@ fn index(project: &ProjectContext, config: &LintConfig) -> Findings {
     Findings(findings)
 }
 
+use crate::lib_helpers::normalized;
 pub struct RepeatedDynamicPath;
 
 impl Rule for RepeatedDynamicPath {

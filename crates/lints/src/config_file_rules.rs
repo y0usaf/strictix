@@ -14,9 +14,8 @@ use strictix_syntax::{
 };
 
 use crate::config_text_generator::{self, Interp, SENTINEL};
+use crate::lib_helpers::{module_body, RESERVED_HEADS};
 use crate::schema::{callee_name, unwrap_parens};
-
-const RESERVED_HEADS: [&str; 5] = ["imports", "options", "_module", "disabledModules", "key"];
 
 #[derive(Clone)]
 struct Segment {
@@ -258,26 +257,9 @@ impl Walker<'_, '_> {
     }
 
     fn module_root(&mut self, expr: Expr<'_>) {
-        let mut expr = expr;
-        loop {
-            expr = match unwrap_parens(expr) {
-                Expr::Lambda(lambda) => match lambda.body() {
-                    Some(body) => body,
-                    None => return,
-                },
-                Expr::Let(let_expr) => match let_expr.body() {
-                    Some(body) => body,
-                    None => return,
-                },
-                Expr::With(with) => match with.body() {
-                    Some(body) => body,
-                    None => return,
-                },
-                Expr::Attrset(_) | Expr::RecAttrset(_) => break,
-                _ => return,
-            };
+        if let Some(expr) = module_body(expr) {
+            self.walk(expr, &[], true);
         }
-        self.walk(expr, &[], true);
     }
 }
 

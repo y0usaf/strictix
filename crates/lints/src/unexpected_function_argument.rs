@@ -7,9 +7,11 @@ use strictix_core::{
     semantic::SemanticModel,
 };
 use strictix_syntax::{
-    ApplyExpr, AstNode, AttrItem, AttrName, Expr, FormalParam, LambdaExpr, LambdaParam, StringPart,
+    ApplyExpr, AstNode, AttrItem, AttrName, Expr, FormalParam, LambdaParam, StringPart,
     SyntaxKind,
 };
+
+use crate::lib_helpers::resolve_lambda;
 
 pub struct UnexpectedFunctionArgument;
 
@@ -91,28 +93,6 @@ impl Rule for UnexpectedFunctionArgument {
                 }
             }
         }
-    }
-}
-
-fn resolve_lambda<'a>(
-    expr: Option<Expr<'a>>,
-    model: &SemanticModel<'a>,
-    seen: &mut HashSet<u32>,
-) -> Option<LambdaExpr<'a>> {
-    match expr? {
-        Expr::Lambda(l) => Some(l),
-        Expr::Paren(p) => resolve_lambda(p.expr(), model, seen),
-        Expr::Ident(token) => {
-            if !seen.insert(token.range().start()) {
-                return None;
-            }
-            resolve_lambda(
-                Some(crate::static_binding::value(token, model)?),
-                model,
-                seen,
-            )
-        }
-        _ => None,
     }
 }
 

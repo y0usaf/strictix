@@ -5,9 +5,11 @@ use strictix_core::project::ProjectContext;
 use strictix_core::rules::Rule;
 use strictix_core::semantic::SemanticModel;
 use strictix_syntax::{
-    parse, AstNode, AttrItem, AttrName, AttrsetExpr, Expr, StringPart, SyntaxKind, SyntaxNode,
+    parse, AstNode, AttrItem, AttrName, AttrsetExpr, StringPart, SyntaxKind, SyntaxNode,
     TextRange,
 };
+
+use crate::lib_helpers::attrset_of;
 
 use crate::config_file_rules::relative;
 
@@ -48,19 +50,6 @@ struct Builder<'s, 'i> {
     values: &'i mut Interner,
     sets: &'i mut Vec<Set>,
     seen: HashSet<u32>,
-}
-
-fn normalized(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-fn attrset_of(value: Expr<'_>) -> Option<AttrsetExpr<'_>> {
-    match value {
-        Expr::Paren(paren) => paren.expr().and_then(attrset_of),
-        Expr::Attrset(set) => Some(set),
-        Expr::RecAttrset(set) => set.attrset(),
-        _ => None,
-    }
 }
 
 impl Builder<'_, '_> {
@@ -413,6 +402,7 @@ fn overlapping(index: &Index<'_>, findings: &mut [Vec<(TextRange, String)>]) {
     }
 }
 
+use crate::lib_helpers::normalized;
 pub struct DuplicateDefinitions;
 
 impl Rule for DuplicateDefinitions {

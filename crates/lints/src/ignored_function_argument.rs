@@ -16,6 +16,8 @@ use strictix_syntax::{
     SyntaxToken, TextRange,
 };
 
+use crate::lib_helpers::{resolve_lambda, unparen};
+
 pub struct IgnoredFunctionArgument;
 
 fn with_leading_space(range: TextRange, source: &str) -> TextRange {
@@ -213,33 +215,4 @@ fn imported_pattern(
             open_pattern(lambda, &file.source)
         })
         .clone()
-}
-
-fn unparen(expr: Expr<'_>) -> Option<Expr<'_>> {
-    match expr {
-        Expr::Paren(paren) => unparen(paren.expr()?),
-        other => Some(other),
-    }
-}
-
-fn resolve_lambda<'a>(
-    expr: Option<Expr<'a>>,
-    model: &SemanticModel<'a>,
-    seen: &mut HashSet<u32>,
-) -> Option<LambdaExpr<'a>> {
-    match expr? {
-        Expr::Lambda(l) => Some(l),
-        Expr::Paren(p) => resolve_lambda(p.expr(), model, seen),
-        Expr::Ident(token) => {
-            if !seen.insert(token.range().start()) {
-                return None;
-            }
-            resolve_lambda(
-                Some(crate::static_binding::value(token, model)?),
-                model,
-                seen,
-            )
-        }
-        _ => None,
-    }
 }

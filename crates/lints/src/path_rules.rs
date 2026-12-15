@@ -7,8 +7,10 @@ use strictix_core::{
     semantic::SemanticModel,
 };
 use strictix_syntax::{
-    ApplyExpr, AstNode, NodeOrToken, SyntaxKind as K, SyntaxNode, SyntaxToken, TextRange,
+    ApplyExpr, AstNode, SyntaxKind as K, SyntaxNode, SyntaxToken, TextRange,
 };
+
+use crate::lib_helpers::walk_tokens;
 
 pub struct DanglingPath;
 
@@ -288,15 +290,6 @@ fn walk_nodes<'a>(node: &'a SyntaxNode, f: &mut impl FnMut(&'a SyntaxNode)) {
     f(node);
     for child in node.child_nodes() {
         walk_nodes(child, f);
-    }
-}
-
-fn walk_tokens<'a>(node: &'a SyntaxNode, f: &mut impl FnMut(&'a SyntaxToken)) {
-    for child in node.children() {
-        match child {
-            NodeOrToken::Token(t) => f(t),
-            NodeOrToken::Node(n) => walk_tokens(n, f),
-        }
     }
 }
 

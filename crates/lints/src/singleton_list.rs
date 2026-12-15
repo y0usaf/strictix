@@ -5,18 +5,13 @@ use strictix_core::{
     rules::Rule,
     semantic::SemanticModel,
 };
-use strictix_syntax::{AstNode, ListExpr, NodeOrToken, SyntaxKind as K, SyntaxNode};
+use strictix_syntax::{AstNode, ListExpr};
 
 use crate::singleton_attrset::exempt;
 
-pub struct SingletonList;
+use crate::lib_helpers::has_comment;
 
-fn has_comment(node: &SyntaxNode) -> bool {
-    node.children().iter().any(|child| match child {
-        NodeOrToken::Token(token) => token.kind() == K::Comment,
-        NodeOrToken::Node(inner) => has_comment(inner),
-    })
-}
+pub struct SingletonList;
 
 impl Rule for SingletonList {
     fn code(&self) -> &'static str {

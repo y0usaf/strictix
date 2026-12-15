@@ -10,6 +10,8 @@ use strictix_syntax::{
     StringPart, SyntaxKind, SyntaxNode, TextRange,
 };
 
+use crate::lib_helpers::walk;
+
 use SyntaxKind as K;
 
 const KEYWORDS: &[&str] = &[
@@ -28,51 +30,6 @@ fn is_bare_key(text: &str) -> bool {
         return false;
     }
     !KEYWORDS.contains(&text)
-}
-
-fn walk<'a>(
-    node: &'a SyntaxNode,
-    ancestors: &mut Vec<&'a SyntaxNode>,
-    f: &mut impl FnMut(&'a SyntaxNode, &[&'a SyntaxNode]),
-) {
-    f(node, ancestors);
-    ancestors.push(node);
-    for child in node.child_nodes() {
-        walk(child, ancestors, f);
-    }
-    ancestors.pop();
-}
-
-fn trimmed_range(expr: Expr<'_>) -> TextRange {
-    match expr {
-        Expr::Ident(t)
-        | Expr::Int(t)
-        | Expr::Float(t)
-        | Expr::Path(t)
-        | Expr::SearchPath(t)
-        | Expr::Uri(t) => t.range(),
-        Expr::Let(e) => e.syntax().content_range(),
-        Expr::With(e) => e.syntax().content_range(),
-        Expr::Assert(e) => e.syntax().content_range(),
-        Expr::If(e) => e.syntax().content_range(),
-        Expr::Attrset(e) => e.syntax().content_range(),
-        Expr::RecAttrset(e) => e.syntax().content_range(),
-        Expr::List(e) => e.syntax().content_range(),
-        Expr::Lambda(e) => e.syntax().content_range(),
-        Expr::Apply(e) => e.syntax().content_range(),
-        Expr::Unary(e) => e.syntax().content_range(),
-        Expr::Bin(e) => e.syntax().content_range(),
-        Expr::Select(e) => e.syntax().content_range(),
-        Expr::HasAttr(e) => e.syntax().content_range(),
-        Expr::String(e) => e.syntax().content_range(),
-        Expr::IndString(e) => e.syntax().content_range(),
-        Expr::Paren(e) => e.syntax().content_range(),
-    }
-}
-
-fn trimmed_text<'s>(expr: Expr<'_>, source: &'s str) -> &'s str {
-    let r = trimmed_range(expr);
-    &source[r.start() as usize..r.end() as usize]
 }
 
 fn is_self_delimiting(expr: Expr<'_>) -> bool {
@@ -95,7 +52,7 @@ fn is_self_delimiting(expr: Expr<'_>) -> bool {
 }
 
 fn operand_text(expr: Expr<'_>, source: &str) -> String {
-    let text = trimmed_text(expr, source);
+    let text = expr.content_text(source);
     if is_self_delimiting(expr) || matches!(expr, Expr::Apply(_)) {
         text.to_owned()
     } else {
@@ -104,7 +61,7 @@ fn operand_text(expr: Expr<'_>, source: &str) -> String {
 }
 
 fn argument_text(expr: Expr<'_>, source: &str) -> String {
-    let text = trimmed_text(expr, source);
+    let text = expr.content_text(source);
     if is_self_delimiting(expr) {
         text.to_owned()
     } else {
@@ -250,7 +207,7 @@ impl Rule for ManualHasattr {
             let key = if is_bare_key(inner) {
                 inner
             } else {
-                trimmed_text(name_arg, source)
+                name_arg.content_text(source)
             };
             let mut replacement = format!("{} ? {key}", operand_text(set_arg, source));
             if parent_requires_parens(ancestors) {
@@ -263,7 +220,7 @@ impl Rule for ManualHasattr {
                     self.severity(),
                     format!(
                         "hasAttr with the static name {} can be the `?` operator",
-                        trimmed_text(name_arg, source)
+                        name_arg.content_text(source)
                     ),
                     range,
                 )
@@ -311,7 +268,7 @@ impl Rule for ManualGetattr {
             let key = if is_bare_key(inner) {
                 inner
             } else {
-                trimmed_text(name_arg, source)
+                name_arg.content_text(source)
             };
             let replacement = format!("{}.{key}", operand_text(set_arg, source));
             let range = node.content_range();
@@ -321,7 +278,7 @@ impl Rule for ManualGetattr {
                     self.severity(),
                     format!(
                         "getAttr with the static name {} can be a select",
-                        trimmed_text(name_arg, source)
+                        name_arg.content_text(source)
                     ),
                     range,
                 )
@@ -659,7 +616,7 @@ impl Rule for ManualGenAttrs {
             let mut replacement = format!(
                 "lib.genAttrs {} ({param}: {})",
                 argument_text(list, source),
-                trimmed_text(value, source)
+                value.content_text(source)
             );
             if parent_requires_parens(ancestors) {
                 replacement = format!("({replacement})");
@@ -692,7 +649,7 @@ fn is_lib_remove_suffix(model: &SemanticModel<'_>, callee: Expr<'_>) -> bool {
                 InheritStmt::cast(node).is_some_and(|stmt| {
                     stmt.names().any(|n| n.range() == binding.name.range())
                         && stmt.source().is_some_and(|s| {
-                            matches!(trimmed_text(s, source), "lib" | "lib.strings")
+                            matches!(s.content_text(source), "lib" | "lib.strings")
                         })
                 })
             })

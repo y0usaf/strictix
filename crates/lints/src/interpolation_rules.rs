@@ -10,6 +10,9 @@ use strictix_syntax::{
     TextRange,
 };
 
+use crate::lib_helpers::decode_string;
+use crate::schema::unwrap_parens;
+
 fn for_each_string_interp<'a>(
     root: &'a strictix_syntax::SyntaxNode,
     mut f: impl FnMut(InterpExpr<'a>, bool),
@@ -45,16 +48,6 @@ fn interp_span(interp: InterpExpr<'_>) -> Option<TextRange> {
         .rev()
         .find(|c| c.kind() == SyntaxKind::InterpEnd)?;
     Some(TextRange::new(start.range().start(), end.range().end()))
-}
-
-fn unwrap_parens(mut expr: Expr<'_>) -> Expr<'_> {
-    while let Expr::Paren(paren) = expr {
-        match paren.expr() {
-            Some(inner) => expr = inner,
-            None => break,
-        }
-    }
-    expr
 }
 
 fn attrset_may_coerce(set: AttrsetExpr<'_>, source: &str) -> bool {
@@ -105,42 +98,6 @@ fn attrset_may_coerce(set: AttrsetExpr<'_>, source: &str) -> bool {
         }
     }
     false
-}
-
-fn decode_string(string: strictix_syntax::StringExpr<'_>, source: &str) -> String {
-    let mut out = String::new();
-    for part in string.parts() {
-        if let StringPart::Content(token) = part {
-            out.push_str(&decode_escapes(token.text(source)));
-        }
-    }
-    out
-}
-
-fn decode_escapes(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut chars = text.chars();
-    while let Some(c) = chars.next() {
-        if c != '\\' {
-            out.push(c);
-            continue;
-        }
-        match chars.next() {
-            Some('n') => out.push('\n'),
-            Some('r') => out.push('\r'),
-            Some('t') => out.push('\t'),
-            Some('\\') => out.push('\\'),
-            Some('"') => out.push('"'),
-            Some('\'') => out.push('\''),
-            Some('$') => out.push('$'),
-            Some(other) => {
-                out.push('\\');
-                out.push(other);
-            }
-            None => out.push('\\'),
-        }
-    }
-    out
 }
 
 pub struct CoercedInterpolation;

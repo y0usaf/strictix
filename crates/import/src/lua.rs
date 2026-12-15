@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 
 use tree_sitter::Node;
 
-use crate::{line_of, nix};
+use crate::{children, line_of, named, nix, token};
 
 const NIX_KEYWORDS: [&str; 13] = [
     "assert", "else", "false", "if", "in", "inherit", "let", "null", "or", "rec", "then", "true",
@@ -156,22 +156,6 @@ struct Importer<'s> {
     holes: &'s [String],
     scopes: RefCell<Vec<Scope>>,
     used: RefCell<BTreeSet<String>>,
-}
-
-fn named(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut cursor = node.walk();
-    node.named_children(&mut cursor).collect()
-}
-
-fn children(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut cursor = node.walk();
-    node.children(&mut cursor).collect()
-}
-
-fn token<'t>(node: Node<'t>, kind: &str) -> Option<Node<'t>> {
-    children(node)
-        .into_iter()
-        .find(|child| !child.is_named() && child.kind() == kind)
 }
 
 fn pad(indent: usize) -> String {

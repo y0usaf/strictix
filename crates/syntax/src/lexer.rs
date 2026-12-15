@@ -547,8 +547,7 @@ impl<'a> Lexer<'a> {
             return false;
         }
         match self.peek_at(2) {
-            b'\'' => self.bump(3),
-            b'$' => self.bump(3),
+            b'\'' | b'$' => self.bump(3),
             b'\\' => {
                 self.bump(3);
                 if !self.at_eof() {

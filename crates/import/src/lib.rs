@@ -75,6 +75,29 @@ pub fn constructors(expression: &str) -> Vec<String> {
         .collect()
 }
 
+pub(crate) fn named(node: tree_sitter::Node<'_>) -> Vec<tree_sitter::Node<'_>> {
+    let mut cursor = node.walk();
+    node.named_children(&mut cursor).collect()
+}
+
+pub(crate) fn children(node: tree_sitter::Node<'_>) -> Vec<tree_sitter::Node<'_>> {
+    let mut cursor = node.walk();
+    node.children(&mut cursor).collect()
+}
+
+pub(crate) fn token<'t>(
+    node: tree_sitter::Node<'t>,
+    kind: &str,
+) -> Option<tree_sitter::Node<'t>> {
+    children(node)
+        .into_iter()
+        .find(|child| !child.is_named() && child.kind() == kind)
+}
+
+pub(crate) fn list(items: &[String]) -> String {
+    format!("[{}]", items.join(" "))
+}
+
 fn parse(language: &tree_sitter::Language, source: &str) -> Result<tree_sitter::Tree, String> {
     let mut parser = tree_sitter::Parser::new();
     parser.set_language(language).map_err(|e| e.to_string())?;
@@ -94,8 +117,8 @@ fn first_error(node: tree_sitter::Node<'_>) -> Option<tree_sitter::Node<'_>> {
         return None;
     }
     let mut cursor = node.walk();
-    let children: Vec<_> = node.children(&mut cursor).collect();
-    children.into_iter().find_map(first_error)
+    let found = node.children(&mut cursor).find_map(first_error);
+    found
 }
 
 fn line_of(source: &str, offset: usize) -> usize {

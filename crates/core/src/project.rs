@@ -17,7 +17,6 @@ pub struct ProjectContext {
     imports: BTreeMap<PathBuf, Vec<(PathBuf, u32)>>,
     sources: Vec<ProjectFile>,
     source_index: HashMap<PathBuf, usize>,
-    present: BTreeSet<PathBuf>,
     memo: Mutex<HashMap<TypeId, Arc<dyn Any + Send + Sync>>>,
 }
 
@@ -109,15 +108,8 @@ impl ProjectContext {
             imports,
             sources,
             source_index,
-            present: BTreeSet::new(),
             memo: Mutex::default(),
         }
-    }
-
-        #[must_use]
-    pub fn with_present(mut self, paths: impl IntoIterator<Item = PathBuf>) -> Self {
-        self.present = paths.into_iter().map(|path| normalize(&path)).collect();
-        self
     }
 
     pub fn sources(&self) -> &[ProjectFile] {
@@ -146,17 +138,15 @@ impl ProjectContext {
     }
 
     pub fn contains(&self, path: &Path) -> bool {
-        let path = normalize(path);
-        self.files.contains(&path) || self.present.contains(&path)
+        self.files.contains(&normalize(path))
     }
 
         pub fn contains_dir(&self, path: &Path) -> bool {
         let dir = normalize(path);
-        [&self.files, &self.present].into_iter().any(|set| {
-            set.range(dir.clone()..)
-                .find(|file| **file != dir)
-                .is_some_and(|file| file.starts_with(&dir))
-        })
+        self.files
+            .range(dir.clone()..)
+            .find(|file| **file != dir)
+            .is_some_and(|file| file.starts_with(&dir))
     }
 
     pub fn imports(&self, path: &Path) -> &[(PathBuf, u32)] {

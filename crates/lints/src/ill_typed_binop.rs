@@ -5,6 +5,8 @@ use strictix_core::{
 };
 use strictix_syntax::{AstNode, BinExpr, Expr, SyntaxKind, SyntaxNode};
 
+use crate::lib_helpers::decode_escapes;
+
 pub struct IllTypedBinop;
 
 impl Rule for IllTypedBinop {
@@ -158,13 +160,7 @@ fn should_fire(op: Operator, l: Option<Lit>, r: Option<Lit>) -> bool {
         return false;
     };
     match op {
-        Operator::Plus => {
-            if l == Lit::Path || r == Lit::Path {
-                return false;
-            }
-            is_string(l) || is_string(r) || is_attr_like(l) || is_attr_like(r)
-        }
-        Operator::Minus | Operator::Star | Operator::Slash => {
+        Operator::Plus | Operator::Minus | Operator::Star | Operator::Slash => {
             if l == Lit::Path || r == Lit::Path {
                 return false;
             }
@@ -226,32 +222,6 @@ fn plain_string(expr: Expr<'_>, source: &str) -> Option<String> {
         }
     }
     Some(out)
-}
-
-fn decode_escapes(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut chars = text.chars();
-    while let Some(c) = chars.next() {
-        if c != '\\' {
-            out.push(c);
-            continue;
-        }
-        match chars.next() {
-            Some('n') => out.push('\n'),
-            Some('r') => out.push('\r'),
-            Some('t') => out.push('\t'),
-            Some('\\') => out.push('\\'),
-            Some('"') => out.push('"'),
-            Some('\'') => out.push('\''),
-            Some('$') => out.push('$'),
-            Some(other) => {
-                out.push('\\');
-                out.push(other);
-            }
-            None => out.push('\\'),
-        }
-    }
-    out
 }
 
 fn quote_string(value: &str) -> String {

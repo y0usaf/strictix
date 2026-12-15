@@ -10,11 +10,9 @@ use strictix_syntax::{
     SyntaxKind as K, SyntaxNode, TextRange,
 };
 
-pub struct SingletonAttrset;
+use crate::lib_helpers::{text, walk};
 
-fn text(source: &str, range: TextRange) -> &str {
-    &source[range.start() as usize..range.end() as usize]
-}
+pub struct SingletonAttrset;
 
 fn link<'a>(binding: Binding<'a>, source: &str) -> Option<Binding<'a>> {
     let Some(Expr::Attrset(set)) = binding.value() else {
@@ -138,19 +136,6 @@ pub(crate) fn exempt(model: &SemanticModel<'_>, config: &LintConfig, code: &str)
     config
         .setting_list(code, "exempt")
         .any(|suffix| path.ends_with(suffix))
-}
-
-fn walk<'a>(
-    node: &'a SyntaxNode,
-    ancestors: &mut Vec<&'a SyntaxNode>,
-    f: &mut impl FnMut(&'a SyntaxNode, &[&'a SyntaxNode]),
-) {
-    f(node, ancestors);
-    ancestors.push(node);
-    for child in node.child_nodes() {
-        walk(child, ancestors, f);
-    }
-    ancestors.pop();
 }
 
 impl Rule for SingletonAttrset {

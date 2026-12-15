@@ -20,10 +20,6 @@ struct Site {
     name: String,
 }
 
-fn normalized(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 fn computed(value: Expr<'_>, source: &str) -> bool {
     match value {
         Expr::Ident(_)
@@ -178,6 +174,7 @@ fn index(project: &ProjectContext, config: &LintConfig) -> Findings {
     Findings(findings)
 }
 
+use crate::lib_helpers::normalized;
 pub struct RepeatedLetValue;
 
 impl Rule for RepeatedLetValue {

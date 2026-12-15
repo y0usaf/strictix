@@ -5,10 +5,12 @@ use strictix_core::{
     semantic::SemanticModel,
 };
 use strictix_syntax::{
-    ApplyExpr, AstNode, AttrItem, AttrName, Attrpath, Expr, StringPart, SyntaxKind, TextRange,
+    ApplyExpr, AstNode, AttrItem, Expr, StringPart, SyntaxKind, TextRange,
 };
 
 use crate::schema::unwrap_parens;
+
+use crate::lib_helpers::static_path;
 
 pub struct MachineLocalDefault;
 
@@ -84,26 +86,6 @@ impl Rule for MachineLocalDefault {
             }
         }
     }
-}
-
-fn static_path(path: Option<Attrpath<'_>>, source: &str) -> Option<Vec<String>> {
-    path?
-        .elements()
-        .map(|element| match element {
-            AttrName::Ident(token) => Some(token.text(source).to_string()),
-            AttrName::Str(string)
-                if !string.parts().any(|p| matches!(p, StringPart::Interp(_))) =>
-            {
-                let range = string.syntax().content_range();
-                let text = &source[range.start() as usize..range.end() as usize];
-                if text.contains('\\') {
-                    return None;
-                }
-                Some(text.strip_prefix('"')?.strip_suffix('"')?.to_string())
-            }
-            AttrName::Str(_) | AttrName::Interp(_) => None,
-        })
-        .collect()
 }
 
 fn literals<'a>(value: Expr<'a>, source: &'a str) -> Vec<(String, TextRange)> {

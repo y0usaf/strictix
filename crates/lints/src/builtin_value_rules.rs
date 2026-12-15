@@ -12,6 +12,8 @@ use strictix_syntax::{
 
 pub struct InvalidListToAttrsEntry;
 pub struct ReplaceStringsLengthMismatch;
+use crate::lib_helpers::unparen;
+
 pub struct InvalidBuiltinRange;
 
 impl Rule for InvalidListToAttrsEntry {
@@ -180,13 +182,6 @@ impl Rule for InvalidBuiltinRange {
             }
         }
     }
-}
-
-fn unparen(mut expr: Expr<'_>) -> Option<Expr<'_>> {
-    while let Expr::Paren(paren) = expr {
-        expr = paren.expr()?;
-    }
-    Some(expr)
 }
 
 fn builtin_call<'a>(

@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 
 use tree_sitter::Node;
 
-use crate::{line_of, nix};
+use crate::{children, line_of, nix};
 
 const NIX_KEYWORDS: [&str; 13] = [
     "assert", "else", "false", "if", "in", "inherit", "let", "null", "or", "rec", "then", "true",
@@ -202,11 +202,6 @@ fn named(node: Node<'_>) -> Vec<Node<'_>> {
     node.children(&mut cursor)
         .filter(|c| c.is_named())
         .collect()
-}
-
-fn children(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut cursor = node.walk();
-    node.children(&mut cursor).collect()
 }
 
 fn tabs(depth: usize) -> String {

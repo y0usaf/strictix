@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 
 use tree_sitter::Node;
 
-use crate::{line_of, nix};
+use crate::{children, line_of, list, named, nix};
 
 const NIX_KEYWORDS: [&str; 10] = [
     "assert", "else", "if", "in", "inherit", "let", "or", "rec", "then", "with",
@@ -222,26 +222,12 @@ struct Chain {
     operator: String,
 }
 
-fn named(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut cursor = node.walk();
-    node.named_children(&mut cursor).collect()
-}
-
-fn children(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut cursor = node.walk();
-    node.children(&mut cursor).collect()
-}
-
 fn has_token(node: Node<'_>, kind: &str) -> bool {
     children(node).iter().any(|child| child.kind() == kind)
 }
 
 fn pad(indent: usize) -> String {
     " ".repeat(indent)
-}
-
-fn list(items: &[String]) -> String {
-    format!("[{}]", items.join(" "))
 }
 
 fn lines(items: &[String]) -> String {

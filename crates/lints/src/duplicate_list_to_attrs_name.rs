@@ -149,12 +149,11 @@ fn decode_string(string: strictix_syntax::StringExpr<'_>, source: &str) -> Strin
                 Some('n') => out.push('\n'),
                 Some('r') => out.push('\r'),
                 Some('t') => out.push('\t'),
-                Some('\\') => out.push('\\'),
+                Some('\\') | None => out.push('\\'),
                 Some('"') => out.push('"'),
                 Some('\'') => out.push('\''),
                 Some('$') => out.push('$'),
                 Some(other) => out.push(other),
-                None => out.push('\\'),
             }
         }
     }

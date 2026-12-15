@@ -8,6 +8,7 @@ use strictix_syntax::{
     SyntaxKind, TextRange,
 };
 
+use crate::lib_helpers::{module_body, RESERVED_HEADS};
 use crate::schema::{callee_name, module_attrset, static_segments, unwrap_parens};
 
 type Segment = Option<String>;
@@ -19,8 +20,6 @@ impl OptionWrites {
         self.0.iter().any(|write| reaches(write, declared))
     }
 }
-
-const RESERVED_HEADS: [&str; 5] = ["imports", "options", "_module", "disabledModules", "key"];
 
 fn reaches(write: &[Segment], declared: &[String]) -> bool {
     write
@@ -160,26 +159,9 @@ fn attrset(
 }
 
 fn module_root(expr: Expr<'_>, source: &str, out: &mut Vec<Vec<Segment>>) {
-    let mut expr = expr;
-    loop {
-        expr = match unwrap_parens(expr) {
-            Expr::Lambda(lambda) => match lambda.body() {
-                Some(body) => body,
-                None => return,
-            },
-            Expr::Let(let_expr) => match let_expr.body() {
-                Some(body) => body,
-                None => return,
-            },
-            Expr::With(with) => match with.body() {
-                Some(body) => body,
-                None => return,
-            },
-            Expr::Attrset(_) | Expr::RecAttrset(_) => break,
-            _ => return,
-        };
+    if let Some(expr) = module_body(expr) {
+        walk(source, expr, &[], true, out);
     }
-    walk(source, expr, &[], true, out);
 }
 
 pub(crate) fn project_writes(project: &ProjectContext) -> OptionWrites {
