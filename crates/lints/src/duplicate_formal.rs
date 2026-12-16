@@ -22,12 +22,7 @@ lint_rule! {
         for param in formals.params() {
             let name = param.name.text(source);
             if seen.contains(&name) {
-                diags.push(Diagnostic::new(
-                    "duplicate-formal",
-                    Severity::Error,
-                    format!("duplicate formal argument '{name}'"),
-                    param.name.range(),
-                ));
+                diags.push(self.diag(&format!("duplicate formal argument '{name}'"), param.name.range()));
             } else {
                 seen.push(name);
             }

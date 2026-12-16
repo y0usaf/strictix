@@ -189,12 +189,7 @@ lint_rule! {
             let start = u32::try_from(start).expect("source fits in u32");
             let end = start + u32::try_from(line.len()).expect("line fits in u32");
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    Severity::Warning,
-                    "this paragraph continues on the next line",
-                    TextRange::new(start, end),
-                )
+                self.diag("this paragraph continues on the next line", TextRange::new(start, end))
                 .with_help("join the paragraph's lines into one line"),
             );
         }

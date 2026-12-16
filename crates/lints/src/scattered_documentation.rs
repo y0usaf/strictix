@@ -35,12 +35,7 @@ lint_rule! {
             return;
         }
         diags.push(
-            Diagnostic::new(
-                self.code(),
-                Severity::Warning,
-                format!("documentation outside {document}"),
-                TextRange::new(0, 0),
-            )
+            self.diag(&format!("documentation outside {document}"), TextRange::new(0, 0))
             .with_help(format!(
                 "fold this file into {document} under a heading naming its directory and delete it"
             )),

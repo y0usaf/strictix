@@ -51,9 +51,10 @@ lint_rule! {
             if items.next().is_some() || matches!(unparen(item), Some(Expr::List(_))) {
                 continue;
             }
-            let mut diag = Diagnostic::new(self.code(), self.severity(),
+            let mut diag = self.diag(
                 "optionals builds a one-element list; use optional with the element directly",
-                call.syntax().content_range())
+                call.syntax().content_range(),
+            )
                 .with_help("Use optional condition value; for an inherited helper, import optional from the same library.");
             if let Expr::Select(select) = callee {
                 if let Some(AttrName::Ident(name)) =

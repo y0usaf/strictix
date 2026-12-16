@@ -185,12 +185,7 @@ impl UnknownLibType {
         };
         let name = first.text(source);
         if !VALID_LIB_TYPES.contains(&name) {
-            let mut diag = Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!("'{name}' is not a lib.types member"),
-                first.range(),
-            );
+            let mut diag = self.diag(&format!("'{name}' is not a lib.types member"), first.range());
             if let Some(help) = curated_help(name) {
                 diag = diag.with_help(help);
             }
@@ -213,12 +208,7 @@ impl UnknownLibType {
         let member = second.text(source);
         if !nested.contains(&member) {
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("'{member}' is not a lib.types.{name} member"),
-                    second.range(),
-                )
+                self.diag(&format!("'{member}' is not a lib.types.{name} member"), second.range())
                 .with_help(format!(
                     "valid lib.types.{name} members: {}",
                     nested.join(", ")
@@ -329,12 +319,7 @@ lint_rule! {
                     let text = &source[range.start() as usize..range.end() as usize];
                     let prefix = text.strip_suffix("attrs").unwrap_or(text);
                     diags.push(
-                        Diagnostic::new(
-                            self.code(),
-                            self.severity(),
-                            "types.attrs merges definitions shallowly",
-                            range,
-                        )
+                        self.diag("types.attrs merges definitions shallowly", range)
                         .with_help("use types.attrsOf types.anything")
                         .with_fix(
                             Fix::new("replace with attrsOf anything")
@@ -343,12 +328,7 @@ lint_rule! {
                     );
                 }
                 "unspecified" => diags.push(
-                    Diagnostic::new(
-                        self.code(),
-                        self.severity(),
-                        "types.unspecified has no real merge semantics",
-                        member.range(),
-                    )
+                    self.diag("types.unspecified has no real merge semantics", member.range())
                     .with_help("use types.anything or a precise type"),
                 ),
                 _ => {}

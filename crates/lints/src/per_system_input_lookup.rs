@@ -98,10 +98,8 @@ lint_rule! {
                 continue;
             };
             let lookup = TextRange::new(start, system.syntax().content_range().end());
-            let mut diag = Diagnostic::new(
-                CODE,
-                self.severity(),
-                format!(
+            let mut diag = self.diag(
+                &format!(
                     "`{}` looks the platform up for one input; bind every input's {set} for the system once and select `{input_text}` from it",
                     &source[lookup.start() as usize..lookup.end() as usize]
                 ),

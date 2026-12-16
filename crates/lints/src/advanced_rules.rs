@@ -60,10 +60,8 @@ lint_rule! {
             };
             let Some(prev) = inner.arg() else { continue };
             if expr_text(arg, s) == expr_text(prev, s) {
-                d.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!(
+                d.push(self.diag(
+                    &format!(
                         "function receives duplicate adjacent argument `{}`",
                         expr_text(arg, s)
                     ),
@@ -94,9 +92,7 @@ lint_rule! {
                 _ => None,
             };
             if let Some(e) = dead {
-                d.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
+                d.push(self.diag(
                     "branch is unreachable because the condition is constant",
                     e.content_range(),
                 ));
@@ -118,10 +114,8 @@ lint_rule! {
             let Some(site) = r.via_with else {
                 continue;
             };
-            let diagnostic = Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!(
+            let diagnostic = self.diag(
+                &format!(
                     "reference '{}' depends on a with-scope",
                     r.name.text(m.source())
                 ),
@@ -272,12 +266,7 @@ lint_rule! {
                 || raw.starts_with("\'\'")
                 || is_trackable_flake_input(raw);
             if !static_ok {
-                d.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    "import path is dynamic and cannot be tracked",
-                    site.path_range,
-                ));
+                d.push(self.diag("import path is dynamic and cannot be tracked", site.path_range));
             }
         }
     }
@@ -300,12 +289,7 @@ lint_rule! {
             for pair in items.windows(2) {
                 if let [Expr::Ident(name), arg] = pair {
                     if name.text(s) == "import" && m.resolve(name).is_none() {
-                        d.push(Diagnostic::new(
-                            self.code(),
-                            self.severity(),
-                            "import application appears directly in a list",
-                            name.range(),
-                        ));
+                        d.push(self.diag("import application appears directly in a list", name.range()));
                         let _ = arg;
                     }
                 }
@@ -381,10 +365,8 @@ lint_rule! {
             if args <= required {
                 continue;
             }
-            d.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!("builtin '{name}' receives too many arguments"),
+            d.push(self.diag(
+                &format!("builtin '{name}' receives too many arguments"),
                 apply
                     .arg()
                     .map(|arg| arg.content_range())
@@ -429,10 +411,8 @@ lint_rule! {
                 };
                 let Some(v) = b.value() else { continue };
                 if matches!(v,Expr::Ident(t) if t.text(s)==name.text(s)) {
-                    d.push(Diagnostic::new(
-                        self.code(),
-                        self.severity(),
-                        format!(
+                    d.push(self.diag(
+                        &format!(
                             "recursive attribute '{}' directly references itself",
                             name.text(s)
                         ),
@@ -460,12 +440,7 @@ lint_rule! {
             });
             let is_trackable = is_trackable_flake_input(raw);
             if literal_is_invalid && !is_trackable {
-                d.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    "import argument is not a path or string",
-                    site.path_range,
-                ));
+                d.push(self.diag("import argument is not a path or string", site.path_range));
             }
         }
     }
@@ -593,10 +568,8 @@ lint_rule! {
             };
             if let Some(builder) = derivation_builder_name(arg, model, 8) {
                 diags.push(
-                    Diagnostic::new(
-                        self.code(),
-                        self.severity(),
-                        format!(
+                    self.diag(
+                        &format!(
                             "import-from-derivation via `{builder}` forces a build during evaluation"
                         ),
                         site.call_range,

@@ -188,12 +188,7 @@ fn with_removed_first(model: &SemanticModel<'_>, config: &LintConfig, site: usiz
 
 impl DeprecatedPackageAlias {
     fn diagnostic(&self, old: &str, new: &str, range: TextRange) -> Diagnostic {
-        Diagnostic::new(
-            CODE,
-            self.severity(),
-            format!("`{old}` is a deprecated nixpkgs alias of `{new}`"),
-            range,
-        )
+        self.diag(&format!("`{old}` is a deprecated nixpkgs alias of `{new}`"), range)
     }
 
     fn fixed(&self, old: &str, new: &str, range: TextRange, replacement: String) -> Diagnostic {

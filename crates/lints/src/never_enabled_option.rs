@@ -414,10 +414,8 @@ lint_rule! {
             if writes.reach(&path) {
                 continue;
             }
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!(
+            diags.push(self.diag(
+                &format!(
                     "option '{}' is never set anywhere in the project; the code it gates never runs",
                     display(&path)
                 ),

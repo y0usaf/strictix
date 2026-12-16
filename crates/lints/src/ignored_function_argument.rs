@@ -132,10 +132,8 @@ lint_rule! {
                 continue;
             }
             let quoted: Vec<String> = ignored.iter().map(|n| format!("'{n}'")).collect();
-            let mut diag = Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!(
+            let mut diag = self.diag(
+                &format!(
                     "the function ignores {}: its pattern neither names {} nor binds the whole set with @; drop {}",
                     quoted.join(", "),
                     if ignored.len() == 1 { "it" } else { "them" },

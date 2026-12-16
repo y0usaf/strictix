@@ -75,10 +75,8 @@ lint_rule! {
             };
             let complexity = lambda_complexity(lambda);
             if complexity > MAX_CYCLOMATIC_COMPLEXITY {
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!(
+                diags.push(self.diag(
+                    &format!(
                         "lambda has cyclomatic complexity {complexity}; maximum is {MAX_CYCLOMATIC_COMPLEXITY}"
                     ),
                     lambda.syntax().content_range(),
@@ -121,12 +119,7 @@ lint_rule! {
             {
                 continue;
             }
-            let mut diag = Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!("binding '{name}' is never used"),
-                range,
-            );
+            let mut diag = self.diag(&format!("binding '{name}' is never used"), range);
             if let Some(binding_node) = containing_binding(model.root(), range) {
                 if binding_node
                     .attrpath()
@@ -205,12 +198,7 @@ lint_rule! {
             let range = binding.name.range();
             let fix = Fix::new("rename to _-prefixed").edit(range, format!("_{name}"));
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("parameter '{name}' is never used"),
-                    range,
-                )
+                self.diag(&format!("parameter '{name}' is never used"), range)
                 .with_fix(fix),
             );
         }
@@ -338,10 +326,8 @@ lint_rule! {
             if name.starts_with('_') || model.outer_shadow(binding).is_none() {
                 continue;
             }
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!("formal parameter '{name}' shadows an outer binding"),
+            diags.push(self.diag(
+                &format!("formal parameter '{name}' shadows an outer binding"),
                 binding.name.range(),
             ));
         }
@@ -376,12 +362,7 @@ lint_rule! {
             }
             let range = binding.name.range();
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("parameter '{name}' is never used"),
-                    range,
-                )
+                self.diag(&format!("parameter '{name}' is never used"), range)
                 .with_help("renaming or removing a formal changes which arguments the function accepts; remove it here and from every caller"),
             );
         }
@@ -417,10 +398,8 @@ lint_rule! {
                 continue;
             }
             if model.outer_shadow(binding).is_some() {
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("binding '{name}' shadows an outer binding"),
+                diags.push(self.diag(
+                    &format!("binding '{name}' shadows an outer binding"),
                     binding.name.range(),
                 ));
             }
@@ -472,10 +451,8 @@ lint_rule! {
                     node.content_range().end(),
                 );
                 diags.push(
-                    Diagnostic::new(
-                        self.code(),
-                        self.severity(),
-                        format!(
+                    self.diag(
+                        &format!(
                             "attribute '{}' is present; the `or` default is unreachable",
                             key.text(source)
                         ),
@@ -530,12 +507,7 @@ lint_rule! {
                         .find(|t| t.kind() == SyntaxKind::Semicolon)
                         .map(|t| t.range().end())
                 });
-                let mut diag = Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    "with-scope is never used",
-                    site.scope_range,
-                );
+                let mut diag = self.diag("with-scope is never used", site.scope_range);
                 if let Some(semi_end) = semi_end {
                     let del_range = TextRange::new(site.scope_range.start(), semi_end);
                     let replacement = crate::safe_delete_replacement(model.source(), del_range);
@@ -584,10 +556,8 @@ lint_rule! {
                     && eager_contains(value, range)
             });
             if forced {
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("binding '{name}' references itself: infinite recursion"),
+                diags.push(self.diag(
+                    &format!("binding '{name}' references itself: infinite recursion"),
                     binding.name.range(),
                 ));
             }
@@ -770,10 +740,8 @@ lint_rule! {
                     .map(|&local| format!("'{}'", bindings[members[local]].name.text(source)))
                     .collect::<Vec<_>>()
                     .join(" -> ");
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!(
+                diags.push(self.diag(
+                    &format!(
                         "bindings {names} form an eager reference cycle; forcing any of them is infinite recursion"
                     ),
                     bindings[members[cycle[lead]]].name.range(),
@@ -831,10 +799,8 @@ lint_rule! {
         for binding in model.bindings() {
             let name = binding.name.text(source);
             if matches!(name, "true" | "false" | "null") {
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("binding rebinds the global constant '{name}'"),
+                diags.push(self.diag(
+                    &format!("binding rebinds the global constant '{name}'"),
                     binding.name.range(),
                 ));
             }
@@ -896,12 +862,7 @@ lint_rule! {
                 .map(|p| p.contains(&target))
                 .unwrap_or_else(|| target.is_file());
             if !exists {
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    "relative import target does not exist",
-                    site.path_range,
-                ));
+                diags.push(self.diag("relative import target does not exist", site.path_range));
             }
         }
     }
@@ -930,12 +891,7 @@ lint_rule! {
             };
             let target = path.parent().unwrap_or(std::path::Path::new(".")).join(raw);
             if project.contains(&target) && project.has_cycle_from(path, &target) {
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    "relative import participates in an import cycle",
-                    site.path_range,
-                ));
+                diags.push(self.diag("relative import participates in an import cycle", site.path_range));
             }
         }
     }

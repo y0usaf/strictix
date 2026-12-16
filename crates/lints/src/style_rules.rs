@@ -33,12 +33,7 @@ lint_rule! {
             return;
         }
         let Some(body) = let_expr.body() else { return };
-        let mut diag = Diagnostic::new(
-            "empty-let-in",
-            Severity::Warning,
-            "useless let-in expression",
-            node.content_range(),
-        );
+        let mut diag = self.diag("useless let-in expression", node.content_range());
         let has_comments = node.child_tokens().any(|t| t.kind() == K::Comment);
         if !has_comments {
             let body_start = source[body.range().start() as usize..]
@@ -89,12 +84,7 @@ lint_rule! {
             format!("inherit {};", key.text(source)),
         );
         diags.push(
-            Diagnostic::new(
-                "manual-inherit",
-                Severity::Warning,
-                "assignment instead of inherit",
-                node.content_range(),
-            )
+            self.diag("assignment instead of inherit", node.content_range())
             .with_fix(fix),
         );
     }
@@ -166,12 +156,7 @@ lint_rule! {
             format!("inherit ({}) {};", from, key.text(source)),
         );
         diags.push(
-            Diagnostic::new(
-                "manual-inherit-from",
-                Severity::Warning,
-                "assignment instead of inherit from",
-                node.content_range(),
-            )
+            self.diag("assignment instead of inherit from", node.content_range())
             .with_fix(fix),
         );
     }
@@ -227,12 +212,7 @@ lint_rule! {
                     && t.range().start() >= range.start()
                     && t.range().end() <= range.end()
             });
-        let mut diag = Diagnostic::new(
-            "collapsible-let-in",
-            Severity::Warning,
-            "these let-in expressions are collapsible",
-            node.content_range(),
-        );
+        let mut diag = self.diag("these let-in expressions are collapsible", node.content_range());
         if !has_comments {
             let replacement = crate::safe_delete_replacement(source, range);
             diag = diag.with_fix(Fix::new("collapse let-in").edit(range, replacement));
@@ -315,12 +295,7 @@ lint_rule! {
         }
         let fix = Fix::new("eta-reduce").edit(node.content_range(), func.text(source));
         diags.push(
-            Diagnostic::new(
-                "eta-reduction",
-                Severity::Warning,
-                "this function is eta-reducible",
-                node.content_range(),
-            )
+            self.diag("this function is eta-reducible", node.content_range())
             .with_fix(fix),
         );
     }
@@ -356,12 +331,7 @@ lint_rule! {
         }
         let fix = Fix::new("use `_`").edit(formals.syntax().content_range(), "_");
         diags.push(
-            Diagnostic::new(
-                "empty-pattern",
-                Severity::Warning,
-                "empty pattern in function argument",
-                node.content_range(),
-            )
+            self.diag("empty pattern in function argument", node.content_range())
             .with_fix(fix),
         );
     }
@@ -413,12 +383,7 @@ lint_rule! {
         let fix =
             Fix::new("remove redundant pattern").edit(TextRange::new(start, end), at.text(source));
         diags.push(
-            Diagnostic::new(
-                "redundant-pattern-bind",
-                Severity::Warning,
-                "redundant pattern bind in function argument",
-                node.content_range(),
-            )
+            self.diag("redundant pattern bind in function argument", node.content_range())
             .with_fix(fix),
         );
     }
@@ -446,12 +411,7 @@ lint_rule! {
         let replacement = crate::safe_delete_replacement(source, node.range());
         let fix = Fix::new("remove empty inherit").edit(node.range(), replacement);
         diags.push(
-            Diagnostic::new(
-                "empty-inherit",
-                Severity::Warning,
-                "empty inherit statement",
-                node.content_range(),
-            )
+            self.diag("empty inherit statement", node.content_range())
             .with_fix(fix),
         );
     }
@@ -475,10 +435,8 @@ lint_rule! {
         if func_text != "toPath" && func_text != "builtins.toPath" {
             return;
         }
-        diags.push(Diagnostic::new(
-            "deprecated-to-path",
-            Severity::Warning,
-            format!("`{func_text}` is deprecated; use `/. +` or `./. +`"),
+        diags.push(self.diag(
+            &format!("`{func_text}` is deprecated; use `/. +` or `./. +`"),
             node.content_range(),
         ));
     }
@@ -528,12 +486,7 @@ lint_rule! {
         let replacement = format!("{expected} or {default}");
         let fix = Fix::new("use `or`").edit(node.content_range(), replacement);
         diags.push(
-            Diagnostic::new(
-                "useless-has-attr",
-                Severity::Warning,
-                "this if-expression can be simplified with `or`",
-                node.content_range(),
-            )
+            self.diag("this if-expression can be simplified with `or`", node.content_range())
             .with_fix(fix),
         );
     }
@@ -596,12 +549,7 @@ lint_rule! {
             .descendants()
             .flat_map(SyntaxNode::child_tokens)
             .any(|token| token.kind() == K::Comment);
-        let mut diagnostic = Diagnostic::new(
-            self.code(),
-            self.severity(),
-            "concatenation of singleton lists can be one list",
-            node.content_range(),
-        );
+        let mut diagnostic = self.diag("concatenation of singleton lists can be one list", node.content_range());
         if !has_comments {
             let replacement = format!(
                 "[{} {}]",
@@ -644,12 +592,7 @@ lint_rule! {
         let fix =
             Fix::new("remove empty-list concat").edit(node.content_range(), survivor.text(source));
         diags.push(
-            Diagnostic::new(
-                "empty-list-concat",
-                Severity::Warning,
-                "concatenation with the empty list is a no-op",
-                node.content_range(),
-            )
+            self.diag("concatenation with the empty list is a no-op", node.content_range())
             .with_fix(fix),
         );
     }
@@ -855,10 +798,8 @@ lint_rule! {
             if first_range != Some(node.range()) {
                 return;
             }
-            diags.push(Diagnostic::new(
-                "repeated-keys",
-                Severity::Warning,
-                format!("key `{name}` is repeated {count} times; consider nesting"),
+            diags.push(self.diag(
+                &format!("key `{name}` is repeated {count} times; consider nesting"),
                 node.content_range(),
             ));
         });
@@ -883,12 +824,7 @@ lint_rule! {
             let text = token.text(source);
             let fix = Fix::new("quote URI").edit(token.range(), format!("\"{text}\""));
             diags.push(
-                Diagnostic::new(
-                    "unquoted-uri",
-                    Severity::Warning,
-                    "unquoted URI expression",
-                    token.range(),
-                )
+                self.diag("unquoted URI expression", token.range())
                 .with_fix(fix),
             );
         });

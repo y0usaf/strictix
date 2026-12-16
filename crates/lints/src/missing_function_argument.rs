@@ -40,10 +40,8 @@ lint_rule! {
                     continue;
                 }
                 let name = formal.name.text(model.source());
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("function argument is missing required attribute '{name}'"),
+                diags.push(self.diag(
+                    &format!("function argument is missing required attribute '{name}'"),
                     arg.range(),
                 ));
             }

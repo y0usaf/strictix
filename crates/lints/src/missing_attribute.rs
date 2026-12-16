@@ -140,12 +140,7 @@ lint_rule! {
             };
             if lookup(set, &p, source) == Presence::Missing {
                 let missing = p.last().map(String::as_str).unwrap_or("");
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("attribute '{missing}' is missing"),
-                    node.content_range(),
-                ));
+                diags.push(self.diag(&format!("attribute '{missing}' is missing"), node.content_range()));
             }
         }
     }

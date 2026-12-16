@@ -61,10 +61,8 @@ lint_rule! {
                         continue;
                     }
                     diags.push(
-                        Diagnostic::new(
-                            self.code(),
-                            self.severity(),
-                            format!("option default '{text}' is an absolute path on one machine"),
+                        self.diag(
+                            &format!("option default '{text}' is an absolute path on one machine"),
                             range,
                         )
                         .with_help(

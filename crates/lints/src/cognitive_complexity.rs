@@ -148,9 +148,8 @@ lint_rule! {
         for lambda in model.root().descendants().filter_map(LambdaExpr::cast) {
             let score = cognitive_complexity(model, lambda);
             if score > MAX_COGNITIVE_COMPLEXITY {
-                diags.push(Diagnostic::new(
-                    self.code(), self.severity(),
-                    format!("lambda has cognitive complexity {score}; maximum is {MAX_COGNITIVE_COMPLEXITY}"),
+                diags.push(self.diag(
+                    &format!("lambda has cognitive complexity {score}; maximum is {MAX_COGNITIVE_COMPLEXITY}"),
                     lambda.syntax().content_range(),
                 ));
             }

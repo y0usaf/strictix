@@ -337,12 +337,7 @@ lint_rule! {
             if reads.readers(&path) > 0 {
                 continue;
             }
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!("option '{}' is declared but never read", path.join(".")),
-                range,
-            ));
+            diags.push(self.diag(&format!("option '{}' is declared but never read", path.join(".")), range));
         }
     }
 }

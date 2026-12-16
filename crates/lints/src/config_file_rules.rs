@@ -312,58 +312,13 @@ fn project_writes(project: &ProjectContext) -> FileWrites {
         .map(std::num::NonZeroUsize::get)
         .unwrap_or(1)
         .min(8);
-    let per_file: Vec<BTreeMap<Vec<String>, Vec<Write>>> =
-        if sources.len() >= 16 && workers > 1 {
-            const LARGE_BYTES: usize = 512 * 1024;
-            let mut large = Vec::new();
-            let mut small = Vec::new();
-            for (idx, file) in sources.iter().enumerate() {
-                if file.source.len() >= LARGE_BYTES {
-                    large.push(idx);
-                } else {
-                    small.push(idx);
-                }
-            }
-            large.sort_unstable_by(|&a, &b| sources[b].source.len().cmp(&sources[a].source.len()));
-            let next = std::sync::atomic::AtomicUsize::new(0);
-            let slots: Vec<std::sync::Mutex<BTreeMap<Vec<String>, Vec<Write>>>> =
-                (0..sources.len())
-                    .map(|_| std::sync::Mutex::new(BTreeMap::new()))
-                    .collect();
-            let run_small = || loop {
-                let pos = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                if pos >= small.len() {
-                    break;
-                }
-                let idx = small[pos];
-                let map = file_writes(idx, sources[idx].source.as_str());
-                if !map.is_empty() {
-                    *slots[idx].lock().unwrap() = map;
-                }
-            };
-            std::thread::scope(|scope| {
-                for _ in 0..(workers - 1).min(small.len()) {
-                    scope.spawn(&run_small);
-                }
-                for &idx in &large {
-                    let map = file_writes(idx, sources[idx].source.as_str());
-                    if !map.is_empty() {
-                        *slots[idx].lock().unwrap() = map;
-                    }
-                }
-                run_small();
-            });
-            slots
-                .into_iter()
-                .map(|m| m.into_inner().unwrap())
-                .collect()
-        } else {
-            sources
-                .iter()
-                .enumerate()
-                .map(|(idx, f)| file_writes(idx, f.source.as_str()))
-                .collect()
-        };
+    let per_file = strictix_core::parallel::parallel_map(
+        sources.len(),
+        workers,
+        16,
+        |idx| sources[idx].source.len(),
+        |idx| file_writes(idx, sources[idx].source.as_str()),
+    );
     let mut out: BTreeMap<Vec<String>, Vec<Write>> = BTreeMap::new();
     for map in per_file {
         for (key, mut writes) in map {
@@ -461,10 +416,8 @@ lint_rule! {
                     FileAttr::Value => "from `value`",
                     _ => "with `generator`",
                 };
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!(
+                diags.push(self.diag(
+                    &format!(
                         "`{}` here replaces the file that {}:{} generates {how}; set `value` instead",
                         write.attr.name(),
                         shown.display(),
@@ -704,10 +657,8 @@ lint_rule! {
                 if !format.accepts(&body.detect) {
                     continue;
                 }
-                let diagnostic = Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!(
+                let diagnostic = self.diag(
+                    &format!(
                         "{name} is hand-written {}; generate it from a Nix value (e.g. lib.generators.toINI {{}}, builtins.toJSON, pkgs.formats.*)",
                         format.name()
                     ),
@@ -835,10 +786,8 @@ lint_rule! {
             if name.contains("lock") || config.is_generated(&file) {
                 continue;
             }
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!(
+            diags.push(self.diag(
+                &format!(
                     "{text} is data maintained by hand in {format}; keep it as a .nix value (import ./x.nix) and let a generator write {format} where a file is needed"
                 ),
                 token.range(),

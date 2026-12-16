@@ -1,24 +1,16 @@
-use std::collections::{HashMap, HashSet};
 use strictix_core::config::LintConfig;
 use strictix_core::diagnostic::{Diagnostic, Severity};
 use strictix_core::project::ProjectContext;
 use strictix_core::rules::Rule;
 use strictix_core::semantic::SemanticModel;
 use strictix_syntax::{
-    parse, ApplyExpr, AstNode, AttrItem, AttrName, Expr, LetExpr, StringPart, SyntaxKind,
-    SyntaxNode, TextRange,
+    ApplyExpr, AstNode, AttrItem, AttrName, Expr, LetExpr, StringPart, SyntaxKind, SyntaxNode,
+    TextRange,
 };
 
-use crate::config_file_rules::relative;
+use crate::repeated::{current_index, repeated};
 
 const CODE: &str = "repeated-let-value";
-const MIN_MODULES: usize = 4;
-
-struct Site {
-    file: usize,
-    range: TextRange,
-    name: String,
-}
 
 fn computed(value: Expr<'_>, source: &str) -> bool {
     match value {
@@ -55,7 +47,7 @@ fn imports(apply: ApplyExpr<'_>, source: &str) -> bool {
     }
 }
 
-fn let_values(root: &SyntaxNode, source: &str) -> Vec<(String, String, TextRange)> {
+fn let_values(source: &str, root: &SyntaxNode) -> Vec<(String, TextRange, String)> {
     let mut found = Vec::new();
     for node in root.descendants() {
         if node.kind() != SyntaxKind::LetExpr {
@@ -80,9 +72,9 @@ fn let_values(root: &SyntaxNode, source: &str) -> Vec<(String, String, TextRange
             };
             if computed(value, source) {
                 found.push((
-                    name.text(source).to_owned(),
                     normalized(value.content_text(source)),
                     binding.syntax().content_range(),
+                    name.text(source).to_owned(),
                 ));
             }
         }
@@ -93,85 +85,23 @@ fn let_values(root: &SyntaxNode, source: &str) -> Vec<(String, String, TextRange
 struct Findings(Vec<Vec<(TextRange, String)>>);
 
 fn index(project: &ProjectContext, config: &LintConfig) -> Findings {
-    let files = project.sources();
-    let min = config
-        .setting_usize(CODE, "min-modules")
-        .unwrap_or(MIN_MODULES);
-    let mut by_value: HashMap<String, Vec<Site>> = HashMap::new();
-    let mut lines: Vec<Vec<usize>> = Vec::new();
-    for (file, entry) in files.iter().enumerate() {
-        let source = entry.source.as_str();
-        lines.push(
-            std::iter::once(0)
-                .chain(source.match_indices('\n').map(|(i, _)| i + 1))
-                .collect(),
-        );
-        if config.is_generated(&entry.path) {
-            continue;
-        }
-        let tree = parse(source);
-        if tree.error_nodes().next().is_some() {
-            continue;
-        }
-        let mut seen = HashSet::new();
-        for (name, value, range) in let_values(&tree, source) {
-            if seen.insert(value.clone()) {
-                by_value.entry(value).or_default().push(Site {
-                    file,
-                    range,
-                    name,
-                });
-            }
-        }
-    }
-    let mut findings = vec![Vec::new(); files.len()];
-    let place = |site: &Site, from: usize| {
-        let line = lines[site.file].partition_point(|&start| start <= site.range.start() as usize);
-        if site.file == from {
-            format!("line {line}")
-        } else {
-            format!(
-                "{}:{line}",
-                relative(&files[from].path, &files[site.file].path).display()
-            )
-        }
-    };
-    for (value, sites) in &by_value {
-        if sites.len() < min {
-            continue;
-        }
-        for site in sites {
-            let shown: Vec<String> = sites
-                .iter()
-                .filter(|other| !std::ptr::eq(*other, site))
-                .take(3)
-                .map(|other| place(other, site.file))
-                .collect();
-            let more = sites.len() - 1 - shown.len();
-            let others = if more > 0 {
-                format!("{} and {more} more", shown.join(", "))
-            } else {
-                shown.join(", ")
-            };
+    Findings(repeated(
+        project,
+        config,
+        CODE,
+        let_values,
+        |value, site, count, others| {
             let shown_value = if value.chars().count() > 60 {
                 format!("{}...", value.chars().take(57).collect::<String>())
             } else {
-                value.clone()
+                value.to_owned()
             };
-            findings[site.file].push((
-                site.range,
-                format!(
-                    "`{} = {shown_value}` is computed here and in {} other modules ({others}); define it once, as an option or an argument the modules read",
-                    site.name,
-                    sites.len() - 1
-                ),
-            ));
-        }
-    }
-    for file in &mut findings {
-        file.sort_by_key(|(range, _)| (range.start(), range.end()));
-    }
-    Findings(findings)
+            format!(
+                "`{} = {shown_value}` is computed here and in {count} other modules ({others}); define it once, as an option or an argument the modules read",
+                site.name
+            )
+        },
+    ))
 }
 
 use crate::lib_helpers::normalized;
@@ -194,22 +124,12 @@ lint_rule! {
         let Some(project) = project else {
             return;
         };
-        let files = project.sources();
-        let Some(current) = files
-            .iter()
-            .position(|f| model.path() == Some(f.path.as_path()))
-            .or_else(|| files.iter().position(|f| f.source == model.source()))
-        else {
+        let Some(current) = current_index(model, project) else {
             return;
         };
         let findings = project.memo(|project| index(project, config));
         for (range, message) in &findings.0[current] {
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                message.clone(),
-                *range,
-            ));
+            diags.push(self.diag(&message, *range));
         }
     }
 }

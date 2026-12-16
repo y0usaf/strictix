@@ -34,10 +34,8 @@ lint_rule! {
             };
             let Some(arg) = apply.arg() else { continue };
             if definitely_wrong(arg, expected, source) {
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("builtin '{name}' expects a {} argument", expected.label()),
+                diags.push(self.diag(
+                    &format!("builtin '{name}' expects a {} argument", expected.label()),
                     arg.range(),
                 ));
             }

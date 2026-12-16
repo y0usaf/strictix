@@ -193,10 +193,8 @@ lint_rule! {
             };
             let joined = paths.join(".");
             let range = binding.syntax().content_range();
-            let diag = Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!("this set holds one binding; write `{joined} = ...;`"),
+            let diag = self.diag(
+                &format!("this set holds one binding; write `{joined} = ...;`"),
                 outer_path.syntax().content_range(),
             );
             if fixed

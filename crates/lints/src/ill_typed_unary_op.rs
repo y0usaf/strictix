@@ -37,10 +37,8 @@ lint_rule! {
         if !invalid {
             return;
         }
-        diags.push(Diagnostic::new(
-            self.code(),
-            self.severity(),
-            format!(
+        diags.push(self.diag(
+            &format!(
                 "`{}` operand is statically ill-typed: {}",
                 kind.symbol(),
                 operand.content_text(source)

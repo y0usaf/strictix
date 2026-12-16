@@ -205,10 +205,8 @@ lint_rule! {
                 continue;
             }
             let range = reference.name.range();
-            let mut diag = Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!("undefined variable '{name}' in expression position is never bound"),
+            let mut diag = self.diag(
+                &format!("undefined variable '{name}' in expression position is never bound"),
                 range,
             );
             if let Some(interp_range) = indented_string_fix_range(model, range) {
@@ -269,12 +267,7 @@ lint_rule! {
             if VALID_BUILTINS.contains(&name) {
                 continue;
             }
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!("builtin '{name}' does not exist"),
-                attr.range(),
-            ));
+            diags.push(self.diag(&format!("builtin '{name}' does not exist"), attr.range()));
         }
     }
 }

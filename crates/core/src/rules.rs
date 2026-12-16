@@ -82,6 +82,10 @@ pub trait Rule: Send + Sync {
         _diags: &mut Vec<Diagnostic>,
     ) {
     }
+
+        fn diag(&self, message: &str, range: strictix_syntax::TextRange) -> Diagnostic {
+        Diagnostic::new(self.code(), self.severity(), message, range)
+    }
 }
 
 pub fn run_path_rules(

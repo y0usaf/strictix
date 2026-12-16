@@ -204,10 +204,8 @@ lint_rule! {
             }
             let range = node.content_range();
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!(
+                self.diag(
+                    &format!(
                         "hasAttr with the static name {} can be the `?` operator",
                         name_arg.content_text(source)
                     ),
@@ -251,10 +249,8 @@ lint_rule! {
             let replacement = format!("{}.{key}", operand_text(set_arg, source));
             let range = node.content_range();
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!(
+                self.diag(
+                    &format!(
                         "getAttr with the static name {} can be a select",
                         name_arg.content_text(source)
                     ),
@@ -288,7 +284,7 @@ lint_rule! {
             }
             let range = node.content_range();
             diags.push(
-                Diagnostic::new(self.code(), self.severity(), "isNull is deprecated", range)
+                self.diag("isNull is deprecated", range)
                     .with_help(format!(
                         "isNull has been deprecated since Nix 2.0; write `{replacement}` instead"
                     ))
@@ -363,12 +359,7 @@ lint_rule! {
             }
             let range = node.content_range();
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("this conditional is lib.{helper}"),
-                    range,
-                )
+                self.diag(&format!("this conditional is lib.{helper}"), range)
                 .with_help(format!("write `{replacement}`"))
                 .with_fix(Fix::new(format!("rewrite with lib.{helper}")).edit(range, replacement)),
             );
@@ -456,9 +447,7 @@ lint_rule! {
                 continue;
             };
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
+                self.diag(
                     "lib.optional wraps its element in a list; this yields a nested list",
                     node.content_range(),
                 )
@@ -557,12 +546,7 @@ lint_rule! {
             }
             let range = node.content_range();
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    "this listToAttrs is lib.genAttrs",
-                    range,
-                )
+                self.diag("this listToAttrs is lib.genAttrs", range)
                 .with_fix(Fix::new("rewrite with lib.genAttrs").edit(range, replacement)),
             );
         });
@@ -659,12 +643,7 @@ lint_rule! {
             }
             let range = node.content_range();
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    "this removeSuffix/readFile pair is lib.fileContents",
-                    range,
-                )
+                self.diag("this removeSuffix/readFile pair is lib.fileContents", range)
                 .with_fix(Fix::new("rewrite with lib.fileContents").edit(range, replacement)),
             );
         });

@@ -48,7 +48,7 @@ lint_rule! {
                     continue;
                 };
                 let following = *following;
-                let mut diag = Diagnostic::new(self.code(), self.severity(), MESSAGE, name.range());
+                let mut diag = self.diag(MESSAGE, name.range());
                 if fixable_following(following) {
                     let range = TextRange::new(name.range().start(), following.range().end());
                     let replacement = format!("(import {})", following.text(source));

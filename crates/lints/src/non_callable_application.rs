@@ -21,10 +21,8 @@ lint_rule! {
         if !is_definitely_non_callable(func, source) {
             return;
         }
-        diags.push(Diagnostic::new(
-            self.code(),
-            self.severity(),
-            format!(
+        diags.push(self.diag(
+            &format!(
                 "cannot call non-callable value `{}`",
                 func.content_text(source)
             ),

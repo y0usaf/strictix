@@ -47,6 +47,7 @@ pub mod ill_typed_unary_op;
 pub mod interpolation_rules;
 pub mod invalid_list_access;
 mod lib_helpers;
+mod repeated;
 pub mod lib_type_rules;
 pub mod lua_data_rules;
 pub mod machine_local_default;

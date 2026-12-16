@@ -42,10 +42,8 @@ lint_rule! {
             } else {
                 "if"
             };
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!(
+            diags.push(self.diag(
+                &format!(
                     "{kind}-condition has non-boolean type: `{}`",
                     condition.content_text(model.source())
                 ),

@@ -36,9 +36,7 @@ lint_rule! {
             for item in list.items() {
                 let Some(entry) = static_entry(item, model.source()) else {
                     if non_set(item, model) {
-                        diags.push(Diagnostic::new(
-                            self.code(),
-                            self.severity(),
+                        diags.push(self.diag(
                             "builtin 'listToAttrs' expects each entry to be an attribute set",
                             item.content_range(),
                         ));
@@ -47,9 +45,7 @@ lint_rule! {
                     continue;
                 };
                 if entry.name.is_none() && entry.dotted_name.is_none() {
-                    diags.push(Diagnostic::new(
-                        self.code(),
-                        self.severity(),
+                    diags.push(self.diag(
                         "builtin 'listToAttrs' entry is missing the 'name' attribute",
                         item.content_range(),
                     ));
@@ -63,9 +59,7 @@ lint_rule! {
                         .map(|name| name.content_range())
                 });
                 if let Some(range) = invalid_name {
-                    diags.push(Diagnostic::new(
-                        self.code(),
-                        self.severity(),
+                    diags.push(self.diag(
                         "builtin 'listToAttrs' expects the 'name' attribute to be a string",
                         range,
                     ));
@@ -82,9 +76,7 @@ lint_rule! {
                         None => names.is_empty(),
                     };
                 if !entry.has_value && definitely_first {
-                    diags.push(Diagnostic::new(
-                        self.code(),
-                        self.severity(),
+                    diags.push(self.diag(
                         "builtin 'listToAttrs' entry is missing the 'value' attribute",
                         item.content_range(),
                     ));
@@ -122,9 +114,8 @@ lint_rule! {
             };
             let (from_len, to_len) = (from.items().count(), to.items().count());
             if from_len != to_len {
-                diags.push(Diagnostic::new(
-                    self.code(), self.severity(),
-                    format!("builtin 'replaceStrings' search list has length {from_len} but replacement list has length {to_len}"),
+                diags.push(self.diag(
+                    &format!("builtin 'replaceStrings' search list has length {from_len} but replacement list has length {to_len}"),
                     to.syntax().content_range(),
                 ));
             }
@@ -152,10 +143,8 @@ lint_rule! {
                 _ => continue,
             };
             if literal_integer(arg, model.source()).is_some_and(|n| n < 0) {
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("builtin '{name}' {label} must not be negative"),
+                diags.push(self.diag(
+                    &format!("builtin '{name}' {label} must not be negative"),
                     arg.content_range(),
                 ));
             }

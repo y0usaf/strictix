@@ -82,10 +82,8 @@ lint_rule! {
                 continue;
             };
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!(
+                self.diag(
+                    &format!(
                         "input '{name}' does not follow the root nixpkgs, so it builds its exported packages from a second package set"
                     ),
                     range,
@@ -288,12 +286,7 @@ lint_rule! {
                 continue;
             }
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("flake input '{name}' is never used in outputs"),
-                    range,
-                )
+                self.diag(&format!("flake input '{name}' is never used in outputs"), range)
                 .with_help("remove the unused input from `inputs`, or reference it in `outputs`"),
             );
         }

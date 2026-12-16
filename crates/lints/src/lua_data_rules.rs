@@ -672,7 +672,7 @@ impl HandWrittenLuaData {
                 && !text.contains("$$")
                 && !parser.commented(finding.start, finding.end)
                 && lua.keeps_indentation(finding.start, finding.end);
-            let diagnostic = Diagnostic::new(self.code(), self.severity(), finding.message, range);
+            let diagnostic = self.diag(&finding.message, range);
             diags.push(match finding.generated.filter(|_| exact) {
                 Some(replacement) => diagnostic.with_fix(
                     Fix::new("generate the Lua data with lib.generators.toLua")

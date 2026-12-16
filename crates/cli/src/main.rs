@@ -223,48 +223,13 @@ fn run_check(args: &Args, fix_mode: bool) -> ExitCode {
         result
     };
 
-    let results: Vec<FileResult> = if inputs.len() > 1 && workers > 1 {
-        const LARGE_BYTES: usize = 512 * 1024;
-        let mut large = Vec::new();
-        let mut small = Vec::new();
-        for (idx, input) in inputs.iter().enumerate() {
-            let len = input_source(input, &project).map_or(0, str::len);
-            if len >= LARGE_BYTES {
-                large.push((idx, len));
-            } else {
-                small.push(idx);
-            }
-        }
-        large.sort_unstable_by(|a, b| b.1.cmp(&a.1));
-        let next = std::sync::atomic::AtomicUsize::new(0);
-        let slots: Vec<std::sync::Mutex<Option<FileResult>>> =
-            (0..inputs.len()).map(|_| std::sync::Mutex::new(None)).collect();
-        let run_small = || loop {
-            let pos = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            if pos >= small.len() {
-                break;
-            }
-            let idx = small[pos];
-            let result = run_one(&inputs[idx]);
-            *slots[idx].lock().unwrap() = Some(result);
-        };
-        std::thread::scope(|scope| {
-            for _ in 0..(workers - 1).min(small.len()) {
-                scope.spawn(&run_small);
-            }
-            for &(idx, _) in &large {
-                let result = run_one(&inputs[idx]);
-                *slots[idx].lock().unwrap() = Some(result);
-            }
-            run_small();
-        });
-        slots
-            .into_iter()
-            .map(|s| s.into_inner().unwrap().unwrap())
-            .collect()
-    } else {
-        inputs.iter().map(run_one).collect()
-    };
+    let results = strictix_core::parallel::parallel_map(
+        inputs.len(),
+        workers,
+        2,
+        |idx| input_source(&inputs[idx], &project).map_or(0, str::len),
+        |idx| run_one(&inputs[idx]),
+    );
 
     let path_results: Vec<(FileResult, String)> = if need_others {
         others

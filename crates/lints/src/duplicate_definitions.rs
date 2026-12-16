@@ -432,12 +432,7 @@ lint_rule! {
         };
         let findings = project.memo(|project| index(project, config));
         for (range, message) in &findings.0[current] {
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                message.clone(),
-                *range,
-            ));
+            diags.push(self.diag(&message, *range));
         }
     }
 }

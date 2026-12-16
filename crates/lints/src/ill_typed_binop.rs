@@ -34,10 +34,8 @@ lint_rule! {
         if !should_fire(op, l, r) {
             return;
         }
-        let mut diag = Diagnostic::new(
-            self.code(),
-            self.severity(),
-            format!(
+        let mut diag = self.diag(
+            &format!(
                 "`{}` operands are statically ill-typed: {} and {}",
                 op.symbol(),
                 lhs.content_text(source),

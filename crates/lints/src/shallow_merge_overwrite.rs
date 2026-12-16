@@ -45,9 +45,7 @@ lint_rule! {
             })
         });
         if lost {
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
+            diags.push(self.diag(
                 "shallow merge overwrites nested attributes from the left-hand side",
                 node.content_range(),
             ));

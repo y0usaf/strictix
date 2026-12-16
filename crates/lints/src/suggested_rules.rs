@@ -50,12 +50,7 @@ lint_rule! {
                 });
             let fix_range = TextRange::new(rec_token.range().start(), fix_end);
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    "recursive attrset has no recursive references",
-                    rec_token.range(),
-                )
+                self.diag("recursive attrset has no recursive references", rec_token.range())
                 .with_fix(Fix::new("remove unnecessary rec").edit(fix_range, "")),
             );
         }
@@ -131,10 +126,8 @@ lint_rule! {
                     continue;
                 }
                 let name = binding.name.text(source);
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("attribute '{name}' does not participate in this recursive set"),
+                diags.push(self.diag(
+                    &format!("attribute '{name}' does not participate in this recursive set"),
                     binding.name.range(),
                 ));
             }
@@ -161,12 +154,7 @@ lint_rule! {
         if bool_literal(condition, source) != Some(false) {
             return;
         }
-        diags.push(Diagnostic::new(
-            self.code(),
-            self.severity(),
-            "assertion condition is always false",
-            condition.range(),
-        ));
+        diags.push(self.diag("assertion condition is always false", condition.range()));
     }
 }
 
@@ -196,12 +184,7 @@ lint_rule! {
             _ => false,
         };
         if is_zero {
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                "division by literal zero",
-                rhs.range(),
-            ));
+            diags.push(self.diag("division by literal zero", rhs.range()));
         }
     }
 }
@@ -240,12 +223,7 @@ lint_rule! {
             format!("!({})", other.text(source))
         };
         diags.push(
-            Diagnostic::new(
-                self.code(),
-                self.severity(),
-                "comparison to a boolean literal is redundant",
-                node.content_range(),
-            )
+            self.diag("comparison to a boolean literal is redundant", node.content_range())
             .with_fix(
                 Fix::new("simplify boolean comparison").edit(node.content_range(), replacement),
             ),
@@ -290,10 +268,8 @@ impl DuplicateLiteralListItem {
                 continue;
             };
             if seen.iter().any(|(prior, _)| prior == &key) {
-                diags.push(Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!(
+                diags.push(self.diag(
+                    &format!(
                         "literal `{}` appears more than once in this list",
                         item.text(source)
                     ),

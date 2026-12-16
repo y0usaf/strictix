@@ -80,9 +80,7 @@ lint_rule! {
         };
         if let Some((replacement, label)) = rewrite {
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
+                self.diag(
                     "this if-expression reduces to a boolean expression",
                     node.content_range(),
                 )
@@ -98,12 +96,7 @@ lint_rule! {
             .zip(atom_text(else_b, source))
             .is_some_and(|(l, r)| l == r);
         if same_kind && same_text {
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                "both branches are identical",
-                node.content_range(),
-            ));
+            diags.push(self.diag("both branches are identical", node.content_range()));
         }
     }
 }
@@ -140,12 +133,7 @@ lint_rule! {
                     return;
                 };
                 diags.push(
-                    Diagnostic::new(
-                        self.code(),
-                        self.severity(),
-                        "double negation cancels out",
-                        node.content_range(),
-                    )
+                    self.diag("double negation cancels out", node.content_range())
                     .with_fix(
                         Fix::new("remove double negation")
                             .edit(node.content_range(), inner_operand.content_text(source)),
@@ -183,9 +171,7 @@ lint_rule! {
                     rhs.content_text(source)
                 );
                 diags.push(
-                    Diagnostic::new(
-                        self.code(),
-                        self.severity(),
+                    self.diag(
                         "negated comparison flips to a simpler operator",
                         node.content_range(),
                     )
@@ -246,12 +232,7 @@ lint_rule! {
             return;
         }
         diags.push(
-            Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!("let binds '{name}' only to return it"),
-                node.content_range(),
-            )
+            self.diag(&format!("let binds '{name}' only to return it"), node.content_range())
             .with_fix(
                 Fix::new("replace let with the bound value")
                     .edit(node.content_range(), value.content_text(source)),
@@ -284,12 +265,7 @@ lint_rule! {
         };
         let replacement = if value { "false" } else { "true" };
         diags.push(
-            Diagnostic::new(
-                self.code(),
-                self.severity(),
-                "boolean negation has a constant result",
-                node.content_range(),
-            )
+            self.diag("boolean negation has a constant result", node.content_range())
             .with_fix(
                 Fix::new("replace with the opposite boolean")
                     .edit(node.content_range(), replacement),
@@ -329,12 +305,7 @@ lint_rule! {
         };
         let replacement = if result { "true" } else { "false" };
         diags.push(
-            Diagnostic::new(
-                self.code(),
-                self.severity(),
-                "boolean operation has a constant result",
-                node.content_range(),
-            )
+            self.diag("boolean operation has a constant result", node.content_range())
             .with_fix(
                 Fix::new("replace with the boolean result").edit(node.content_range(), replacement),
             ),
@@ -364,12 +335,7 @@ lint_rule! {
         if param.text(source) != body.text(source) {
             return;
         }
-        diags.push(Diagnostic::new(
-            self.code(),
-            self.severity(),
-            "lambda returns its argument unchanged",
-            node.content_range(),
-        ));
+        diags.push(self.diag("lambda returns its argument unchanged", node.content_range()));
     }
 }
 
@@ -401,20 +367,10 @@ lint_rule! {
         let replacement = splice_operand(kept, source);
         let has_comments = node.child_tokens().any(|t| t.kind() == K::Comment);
         if has_comments {
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                "merge with an empty attribute set",
-                node.content_range(),
-            ));
+            diags.push(self.diag("merge with an empty attribute set", node.content_range()));
         } else {
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    "merge with an empty attribute set",
-                    node.content_range(),
-                )
+                self.diag("merge with an empty attribute set", node.content_range())
                 .with_fix(
                     Fix::new("remove the empty attribute set")
                         .edit(node.content_range(), replacement),

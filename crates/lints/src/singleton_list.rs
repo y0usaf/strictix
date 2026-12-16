@@ -40,12 +40,7 @@ lint_rule! {
                 continue;
             }
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("this list holds one item; write `[{text}]`"),
-                    range,
-                )
+                self.diag(&format!("this list holds one item; write `[{text}]`"), range)
                 .with_fix(Fix::new("write the list on one line").edit(range, format!("[{text}]"))),
             );
         }

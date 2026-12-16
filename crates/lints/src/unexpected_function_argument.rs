@@ -76,12 +76,7 @@ lint_rule! {
                     AttrName::Interp(_) => continue,
                 };
                 if !declared.contains(&name) {
-                    diags.push(Diagnostic::new(
-                        self.code(),
-                        self.severity(),
-                        format!("function does not accept argument '{name}'"),
-                        range,
-                    ));
+                    diags.push(self.diag(&format!("function does not accept argument '{name}'"), range));
                 }
             }
         }

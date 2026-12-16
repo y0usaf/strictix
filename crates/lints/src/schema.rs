@@ -640,12 +640,7 @@ lint_rule! {
                     .iter()
                     .find(|r| is_config_reference(model, r))
                 {
-                    diags.push(Diagnostic::new(
-                        self.code(),
-                        self.severity(),
-                        format!("could not load options schema: {err}"),
-                        first.name.range(),
-                    ));
+                    diags.push(self.diag(&format!("could not load options schema: {err}"), first.name.range()));
                 }
                 return;
             }
@@ -687,21 +682,14 @@ lint_rule! {
                 .and_then(|s| s.attrpath())
                 .map(|a| a.syntax().content_range())
                 .unwrap_or_else(|| chain.last().expect("chain is non-empty").range());
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!("option '{full_path}' is not declared in options.json"),
-                range,
-            ));
+            diags.push(self.diag(&format!("option '{full_path}' is not declared in options.json"), range));
         }
         for write in collect_writes(model) {
             if path_declared(options, &locals, &write.segments, &write.path) {
                 continue;
             }
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!("option '{}' is not declared in options.json", write.path),
+            diags.push(self.diag(
+                &format!("option '{}' is not declared in options.json", write.path),
                 write.name_range,
             ));
         }
@@ -732,10 +720,8 @@ lint_rule! {
             };
             if literal_matches_type(ty, kind) == Some(false) {
                 diags.push(
-                    Diagnostic::new(
-                        self.code(),
-                        self.severity(),
-                        format!(
+                    self.diag(
+                        &format!(
                             "option '{}' expects {}, got {}",
                             write.path,
                             ty,
@@ -758,10 +744,8 @@ lint_rule! {
             };
             if !(min..=max).contains(&value) {
                 diags.push(
-                    Diagnostic::new(
-                        self.code(),
-                        self.severity(),
-                        format!(
+                    self.diag(
+                        &format!(
                             "option '{}' literal {} is out of range; expected between {} and {} (both inclusive)",
                             write.path, value, min, max
                         ),

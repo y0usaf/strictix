@@ -110,10 +110,8 @@ lint_rule! {
                 }
                 _ => String::new(),
             };
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                format!(
+            diags.push(self.diag(
+                &format!(
                     "option '{}' is never set anywhere in the project, so it always has its default{read}; replace it with a let value in the module that reads it, or delete it if nothing does",
                     shown
                 ),

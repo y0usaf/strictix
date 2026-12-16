@@ -37,12 +37,7 @@ lint_rule! {
         if !same_literal(then_branch, else_branch, source) {
             return;
         }
-        diags.push(Diagnostic::new(
-            self.code(),
-            self.severity(),
-            "both if branches are the same constant",
-            node.content_range(),
-        ));
+        diags.push(self.diag("both if branches are the same constant", node.content_range()));
     }
 }
 
@@ -69,12 +64,7 @@ lint_rule! {
         } else {
             if_expr.else_branch()
         };
-        let mut diag = Diagnostic::new(
-            "constant-if",
-            Severity::Warning,
-            "constant condition in if",
-            node.content_range(),
-        );
+        let mut diag = self.diag("constant condition in if", node.content_range());
         if let Some(branch_expr) = branch {
             let label = if is_true {
                 "replace with then branch"
@@ -108,12 +98,7 @@ lint_rule! {
         if !is_true {
             return;
         }
-        let mut diag = Diagnostic::new(
-            "assert-true",
-            Severity::Warning,
-            "assert true is always satisfied",
-            node.content_range(),
-        );
+        let mut diag = self.diag("assert true is always satisfied", node.content_range());
         if let Some(semi) = node.child_tokens().find(|t| t.kind() == K::Semicolon) {
             let range = TextRange::new(node.range().start(), semi.range().end());
             let replacement = crate::safe_delete_replacement(source, range);
@@ -153,12 +138,7 @@ lint_rule! {
                 K::Neq => Some(Fix::new("replace with false").edit(node.content_range(), "false")),
                 _ => None,
             };
-            let mut diag = Diagnostic::new(
-                "tautology",
-                Severity::Warning,
-                "tautological comparison",
-                node.content_range(),
-            );
+            let mut diag = self.diag("tautological comparison", node.content_range());
             if let Some(fix) = fix {
                 diag = diag.with_fix(fix);
             }

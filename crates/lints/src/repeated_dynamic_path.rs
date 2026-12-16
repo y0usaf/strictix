@@ -1,25 +1,17 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use strictix_core::config::LintConfig;
 use strictix_core::diagnostic::{Diagnostic, Severity};
 use strictix_core::project::ProjectContext;
 use strictix_core::rules::Rule;
 use strictix_core::semantic::SemanticModel;
 use strictix_syntax::{
-    parse, AstNode, AttrItem, AttrName, AttrsetExpr, Expr, StringPart, SyntaxKind, SyntaxNode,
-    TextRange,
+    AstNode, AttrItem, AttrName, AttrsetExpr, Expr, StringPart, SyntaxKind, SyntaxNode, TextRange,
 };
 
 use crate::lib_helpers::attrset_of;
-
-use crate::config_file_rules::relative;
+use crate::repeated::{current_index, repeated};
 
 const CODE: &str = "repeated-dynamic-path";
-const MIN_MODULES: usize = 4;
-
-struct Site {
-    file: usize,
-    range: TextRange,
-}
 
 fn dynamic(name: AttrName<'_>, source: &str) -> Option<String> {
     let interp = match name {
@@ -104,75 +96,22 @@ fn module_paths(root: &SyntaxNode, source: &str) -> Vec<(String, TextRange)> {
 struct Findings(Vec<Vec<(TextRange, String)>>);
 
 fn index(project: &ProjectContext, config: &LintConfig) -> Findings {
-    let files = project.sources();
-    let min = config
-        .setting_usize(CODE, "min-modules")
-        .unwrap_or(MIN_MODULES);
-    let mut by_path: HashMap<String, Vec<Site>> = HashMap::new();
-    let mut lines: Vec<Vec<usize>> = Vec::new();
-    for (file, entry) in files.iter().enumerate() {
-        let source = entry.source.as_str();
-        lines.push(
-            std::iter::once(0)
-                .chain(source.match_indices('\n').map(|(i, _)| i + 1))
-                .collect(),
-        );
-        if config.is_generated(&entry.path) {
-            continue;
-        }
-        let tree = parse(source);
-        if tree.error_nodes().next().is_some() {
-            continue;
-        }
-        let mut seen = HashSet::new();
-        for (path, range) in module_paths(&tree, source) {
-            if seen.insert(path.clone()) {
-                by_path.entry(path).or_default().push(Site { file, range });
-            }
-        }
-    }
-    let mut findings = vec![Vec::new(); files.len()];
-    let place = |site: &Site, from: usize| {
-        let line = lines[site.file].partition_point(|&start| start <= site.range.start() as usize);
-        if site.file == from {
-            format!("line {line}")
-        } else {
+    Findings(repeated(
+        project,
+        config,
+        CODE,
+        |source, root| {
+            module_paths(root, source)
+                .into_iter()
+                .map(|(path, range)| (path, range, String::new()))
+                .collect()
+        },
+        |path, _site, count, others| {
             format!(
-                "{}:{line}",
-                relative(&files[from].path, &files[site.file].path).display()
+                "`{path}` is spelled out here and in {count} other modules ({others}); declare one option with a static path and pass its definitions on once with `{path} = lib.mkAliasDefinitions options.<that option>;`"
             )
-        }
-    };
-    for (path, sites) in &by_path {
-        if sites.len() < min {
-            continue;
-        }
-        for site in sites {
-            let shown: Vec<String> = sites
-                .iter()
-                .filter(|other| !std::ptr::eq(*other, site))
-                .take(3)
-                .map(|other| place(other, site.file))
-                .collect();
-            let more = sites.len() - 1 - shown.len();
-            let others = if more > 0 {
-                format!("{} and {more} more", shown.join(", "))
-            } else {
-                shown.join(", ")
-            };
-            findings[site.file].push((
-                site.range,
-                format!(
-                    "`{path}` is spelled out here and in {} other modules ({others}); declare one option with a static path and pass its definitions on once with `{path} = lib.mkAliasDefinitions options.<that option>;`",
-                    sites.len() - 1
-                ),
-            ));
-        }
-    }
-    for file in &mut findings {
-        file.sort_by_key(|(range, _)| (range.start(), range.end()));
-    }
-    Findings(findings)
+        },
+    ))
 }
 
 use crate::lib_helpers::normalized;
@@ -195,22 +134,12 @@ lint_rule! {
         let Some(project) = project else {
             return;
         };
-        let files = project.sources();
-        let Some(current) = files
-            .iter()
-            .position(|f| model.path() == Some(f.path.as_path()))
-            .or_else(|| files.iter().position(|f| f.source == model.source()))
-        else {
+        let Some(current) = current_index(model, project) else {
             return;
         };
         let findings = project.memo(|project| index(project, config));
         for (range, message) in &findings.0[current] {
-            diags.push(Diagnostic::new(
-                self.code(),
-                self.severity(),
-                message.clone(),
-                *range,
-            ));
+            diags.push(self.diag(&message, *range));
         }
     }
 }

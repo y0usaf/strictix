@@ -234,10 +234,8 @@ lint_rule! {
             for members in &found {
                 let names: Vec<&str> = members.iter().map(|m| m.name).collect();
                 let quoted: Vec<String> = names.iter().map(|name| format!("\"{name}\"")).collect();
-                let diag = Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!(
+                let diag = self.diag(
+                    &format!(
                         "{} bindings differ only by their own name; define them with `lib.genAttrs [{}] (name: ...)`",
                         members.len(),
                         quoted.join(" ")

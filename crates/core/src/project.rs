@@ -46,55 +46,13 @@ impl ProjectContext {
             .map(std::num::NonZeroUsize::get)
             .unwrap_or(1)
             .min(8);
-        let edge_lists: Vec<Vec<(PathBuf, u32)>> = if sources.len() >= 16 && workers > 1 {
-            const LARGE_BYTES: usize = 512 * 1024;
-            let mut large = Vec::new();
-            let mut small = Vec::new();
-            for (idx, file) in sources.iter().enumerate() {
-                if file.source.len() >= LARGE_BYTES {
-                    large.push(idx);
-                } else {
-                    small.push(idx);
-                }
-            }
-            large.sort_unstable_by(|&a, &b| sources[b].source.len().cmp(&sources[a].source.len()));
-            let next = std::sync::atomic::AtomicUsize::new(0);
-            let slots: Vec<Mutex<Vec<(PathBuf, u32)>>> =
-                (0..sources.len()).map(|_| Mutex::new(Vec::new())).collect();
-            let run_small = || loop {
-                let pos = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                if pos >= small.len() {
-                    break;
-                }
-                let idx = small[pos];
-                let edges = extract_imports(&norm_paths[idx], &sources[idx].source);
-                if !edges.is_empty() {
-                    *slots[idx].lock().unwrap() = edges;
-                }
-            };
-            std::thread::scope(|scope| {
-                for _ in 0..(workers - 1).min(small.len()) {
-                    scope.spawn(&run_small);
-                }
-                for &idx in &large {
-                    let edges = extract_imports(&norm_paths[idx], &sources[idx].source);
-                    if !edges.is_empty() {
-                        *slots[idx].lock().unwrap() = edges;
-                    }
-                }
-                run_small();
-            });
-            slots
-                .into_iter()
-                .map(|slot| slot.into_inner().unwrap())
-                .collect()
-        } else {
-            sources
-                .iter()
-                .zip(&norm_paths)
-                .map(|(file, path)| extract_imports(path, &file.source))
-                .collect()
-        };
+        let edge_lists = crate::parallel::parallel_map(
+            sources.len(),
+            workers,
+            16,
+            |idx| sources[idx].source.len(),
+            |idx| extract_imports(&norm_paths[idx], &sources[idx].source),
+        );
         let mut all = BTreeSet::new();
         let mut imports = BTreeMap::new();
         let mut source_index = HashMap::with_capacity(sources.len());

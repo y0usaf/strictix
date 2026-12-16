@@ -68,12 +68,7 @@ fn check_list(
             continue;
         };
         if seen.iter().any(|prior| prior == &name) {
-            diags.push(Diagnostic::new(
-                rule.code(),
-                rule.severity(),
-                format!("duplicate listToAttrs name '{name}'; first occurrence wins"),
-                range,
-            ));
+            diags.push(rule.diag(&format!("duplicate listToAttrs name '{name}'; first occurrence wins"), range));
         } else {
             seen.push(name);
         }

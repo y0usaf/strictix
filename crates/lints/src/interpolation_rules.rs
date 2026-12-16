@@ -120,9 +120,7 @@ lint_rule! {
             let (what, help): (&str, &str) = match unwrap_parens(expr) {
                 Expr::Int(token) => {
                     let digits = token.text(source);
-                    let mut diag = Diagnostic::new(
-                        self.code(),
-                        self.severity(),
+                    let mut diag = self.diag(
                         "interpolating an integer literal always fails — Nix cannot coerce an integer to a string",
                         span,
                     )
@@ -194,10 +192,8 @@ lint_rule! {
                 _ => return,
             };
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("interpolating {what} always fails — Nix cannot coerce it to a string"),
+                self.diag(
+                    &format!("interpolating {what} always fails — Nix cannot coerce it to a string"),
                     span,
                 )
                 .with_help(help),
@@ -231,9 +227,7 @@ lint_rule! {
                 return;
             };
             let raw = content.text(source);
-            let mut diag = Diagnostic::new(
-                self.code(),
-                self.severity(),
+            let mut diag = self.diag(
                 "redundant interpolation of a string literal — the wrapper adds nothing",
                 span,
             )
@@ -294,9 +288,7 @@ lint_rule! {
                 };
                 let span = TextRange::new(open.range().start(), close.range().end());
                 diags.push(
-                    Diagnostic::new(
-                        self.code(),
-                        self.severity(),
+                    self.diag(
                         "`\"${...}\"` quotes a lone interpolation; for a string value `${...}` is the same attribute name",
                         span,
                     )

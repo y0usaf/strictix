@@ -76,10 +76,8 @@ impl DanglingPath {
             match is_dir {
                 None => {
                     diags.push(
-                        Diagnostic::new(
-                            "dangling-path",
-                            Severity::Error,
-                            format!(
+                        self.diag(
+                            &format!(
                                 "path '{text}' does not exist (resolved to {})",
                                 resolved.display()
                             ),
@@ -94,10 +92,8 @@ impl DanglingPath {
                         && !is_file(&resolved.join("default.nix"))
                     {
                         diags.push(
-                            Diagnostic::new(
-                                "dangling-path",
-                                Severity::Error,
-                                format!("directory '{text}' has no default.nix"),
+                            self.diag(
+                                &format!("directory '{text}' has no default.nix"),
                                 tok.range(),
                             )
                             .with_help("importing a directory loads its default.nix"),
@@ -154,12 +150,7 @@ lint_rule! {
             }
             let fix = Fix::new("interpret as division").edit(range, format!("{num} / {den}"));
             diags.push(
-                Diagnostic::new(
-                    "accidental-path-division",
-                    Severity::Warning,
-                    format!("Nix parses '{text}' as a relative path, not division"),
-                    range,
-                )
+                self.diag(&format!("Nix parses '{text}' as a relative path, not division"), range)
                 .with_help("add spaces around `/` to divide")
                 .with_fix(fix),
             );
@@ -183,10 +174,8 @@ lint_rule! {
             }
             let text = tok.text(source);
             diags.push(
-                Diagnostic::new(
-                    "search-path-reference",
-                    Severity::Warning,
-                    format!(
+                self.diag(
+                    &format!(
                         "'{text}' resolves through NIX_PATH at evaluation time; impure and incompatible with pure flake evaluation"
                     ),
                     tok.range(),
@@ -292,10 +281,8 @@ lint_rule! {
         let text = tok.text(source);
         if text == "./." || text == "../." {
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!(
+                self.diag(
+                    &format!(
                         "`src = {text};` copies the entire directory into the Nix store without filtering"
                     ),
                     binding.syntax().content_range(),

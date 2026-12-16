@@ -129,10 +129,8 @@ lint_rule! {
                 continue;
             }
             diags.push(
-                Diagnostic::new(
-                    self.code(),
-                    self.severity(),
-                    format!("module definition '{name}' is outside the explicit config section"),
+                self.diag(
+                    &format!("module definition '{name}' is outside the explicit config section"),
                     range,
                 )
                 .with_help("move ordinary option definitions into config when config or options is present"),
@@ -172,9 +170,7 @@ lint_rule! {
             };
             if let Some(range) = demanded_config(value, Demand::Imports, config, model, 32) {
                 diags.push(
-                    Diagnostic::new(
-                        self.code(),
-                        self.severity(),
+                    self.diag(
                         "imports require config before the module import graph has been collected",
                         range,
                     )
@@ -367,20 +363,16 @@ lint_rule! {
                 if let Some((inner_kind, _)) = priority_call(model, inner_arg) {
                     if outer_kind == inner_kind {
                         diags.push(
-                            Diagnostic::new(
-                                self.code(),
-                                self.severity(),
-                                format!("redundant nested `{}` wrapper", outer_kind.label()),
+                            self.diag(
+                                &format!("redundant nested `{}` wrapper", outer_kind.label()),
                                 node.content_range(),
                             )
                             .with_help(format!("use a single `{}` wrapper", outer_kind.label())),
                         );
                     } else {
                         diags.push(
-                            Diagnostic::new(
-                                self.code(),
-                                self.severity(),
-                                format!(
+                            self.diag(
+                                &format!(
                                     "conflicting nested priority wrappers: `{}` wraps `{}`",
                                     outer_kind.label(),
                                     inner_kind.label()
@@ -414,10 +406,8 @@ lint_rule! {
                 if let Some((kind, _)) = priority_call(model, item) {
                     if let Some(prev) = &value_priority {
                         if *prev != kind {
-                            diags.push(Diagnostic::new(
-                                self.code(),
-                                self.severity(),
-                                format!(
+                            diags.push(self.diag(
+                                &format!(
                                     "conflicting priorities `{}` and `{}` in the same `mkMerge`",
                                     prev.label(),
                                     kind.label()

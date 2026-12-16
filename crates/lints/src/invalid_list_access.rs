@@ -35,10 +35,8 @@ lint_rule! {
                     if list.items().next().is_some() {
                         continue;
                     }
-                    diags.push(Diagnostic::new(
-                        self.code(),
-                        self.severity(),
-                        format!("builtin '{name}' cannot be applied to an empty list"),
+                    diags.push(self.diag(
+                        &format!("builtin '{name}' cannot be applied to an empty list"),
                         list.syntax().content_range(),
                     ));
                 }
@@ -54,10 +52,8 @@ lint_rule! {
                     if index >= 0 && index < length {
                         continue;
                     }
-                    diags.push(Diagnostic::new(
-                        self.code(),
-                        self.severity(),
-                        format!("builtin 'elemAt' index {index} is out of bounds for list of length {length}"),
+                    diags.push(self.diag(
+                        &format!("builtin 'elemAt' index {index} is out of bounds for list of length {length}"),
                         index_expr.content_range(),
                     ));
                 }
